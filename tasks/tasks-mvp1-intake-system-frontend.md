@@ -72,20 +72,20 @@ Do not start the next parent task until all three are complete.
 
 ## Tasks
 
-- [ ] 0.0 Create feature branch
-  - [ ] 0.1 Create and checkout a new branch: `git checkout -b feature/mvp1-intake-system-frontend`
+- [x] 0.0 Create feature branch
+  - [x] 0.1 Create and checkout a new branch: `git checkout -b feature/mvp1-intake-system-frontend`
 
 - [ ] 1.0 Project scaffolding & base configuration
-  - [ ] 1.1 Initialize a new Vite + React + TypeScript project in `frontend/` using `npm create vite@latest frontend -- --template react-ts`
-  - [ ] 1.2 Install Tailwind CSS and configure `tailwind.config.js` with content paths pointing to `./src/**/*.{ts,tsx}`
-  - [ ] 1.3 Install and initialize shadcn/ui. Configure the `components.json` with the project's color palette (brand red `#CC0000`, gold `#D4A843`)
-  - [ ] 1.4 Install React Router v6 (`react-router-dom`). Set up `BrowserRouter` in `App.tsx` with two routes: `/` for `CatalogPage` and `/intake/:sessionId` for `IntakePage`
-  - [ ] 1.5 Install Zustand for state management
-  - [ ] 1.6 Install Lucide React (`lucide-react`) for icons
-  - [ ] 1.7 Configure Vite proxy in `vite.config.ts` — proxy `/api` to `http://localhost:8000` with `changeOrigin: true`
-  - [ ] 1.8 Create `src/types/index.ts` with all TypeScript interfaces from the API contract: `IntakeConfigSummary` (with description, icon, enabled, steps), `SessionInfo`, `SessionStatus`, `StepInfo`, `StepStatus`, all SSE event types (`SSEMessageEvent`, `SSEUIControlEvent`, `SSEProgressEvent`, `SSEStepChangeEvent`, `SSEToolCallEvent`, `SSESubmissionResultEvent`, `SSEErrorEvent`), the `SSEEvent` union type, and the `Message` UI state type
-  - [ ] 1.9 Create `src/services/api.ts` with functions: `getConfigs()` (GET /api/configs → `IntakeConfigSummary[]`), `createSession(userId, product)` (POST /api/sessions → `SessionInfo`), `getSessionStatus(sessionId)` (GET /api/sessions/{id}/status → `SessionStatus`). Each function must have a JSDoc comment
-  - [ ] 1.10 Create the icon map constant in `src/components/catalog/iconMap.ts` — maps icon string identifiers (sparkles, chart-bar, cog, headphones, code, shield, database, users, brain, cloud, file-check, zap) to Lucide icon components, with a `FileText` default fallback
+  - [x] 1.1 Initialize a new Vite + React + TypeScript project in `frontend/` using `npm create vite@latest frontend -- --template react-ts`
+  - [x] 1.2 Install Tailwind CSS and configure `tailwind.config.js` with content paths pointing to `./src/**/*.{ts,tsx}`
+  - [x] 1.3 Install and initialize shadcn/ui. Configure the `components.json` with the project's color palette (brand red `#CC0000`, gold `#D4A843`)
+  - [x] 1.4 Install React Router v6 (`react-router-dom`). Set up `BrowserRouter` in `App.tsx` with two routes: `/` for `CatalogPage` and `/intake/:sessionId` for `IntakePage`
+  - [x] 1.5 Install Zustand for state management
+  - [x] 1.6 Install Lucide React (`lucide-react`) for icons
+  - [x] 1.7 Configure Vite proxy in `vite.config.ts` — proxy `/api` to `http://localhost:8000` with `changeOrigin: true`
+  - [x] 1.8 Create `src/types/index.ts` with all TypeScript interfaces from the API contract: `IntakeConfigSummary` (with description, icon, enabled, steps), `SessionInfo`, `SessionStatus`, `StepInfo`, `StepStatus`, all SSE event types (`SSEMessageEvent`, `SSEUIControlEvent`, `SSEProgressEvent`, `SSEStepChangeEvent`, `SSEToolCallEvent`, `SSESubmissionResultEvent`, `SSEErrorEvent`), the `SSEEvent` union type, and the `Message` UI state type
+  - [x] 1.9 Create `src/services/api.ts` with functions: `getConfigs()` (GET /api/configs → `IntakeConfigSummary[]`), `createSession(userId, product)` (POST /api/sessions → `SessionInfo`), `getSessionStatus(sessionId)` (GET /api/sessions/{id}/status → `SessionStatus`). Each function must have a JSDoc comment
+  - [x] 1.10 Create the icon map constant in `src/components/catalog/iconMap.ts` — maps icon string identifiers (sparkles, chart-bar, cog, headphones, code, shield, database, users, brain, cloud, file-check, zap) to Lucide icon components, with a `FileText` default fallback
   - [ ] 1.11 Write unit tests for `api.ts` (mock fetch, verify correct URLs and request bodies)
   - [ ] 1.12 **Write task summary** → save to `tasks/task_summaries/summary-mvp1-intake-system-frontend-task-1.md`
   - [ ] 1.13 **Code review** → save to `tasks/code_reviews/review-mvp1-intake-system-frontend-task-1.md`

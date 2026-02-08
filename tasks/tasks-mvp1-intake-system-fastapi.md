@@ -68,16 +68,16 @@ Do not start the next parent task until all three are complete.
 - [ ] 0.0 Create feature branch
   - [ ] 0.1 Create and checkout a new branch: `git checkout -b feature/mvp1-intake-system-fastapi`
 
-- [ ] 1.0 Project scaffolding & base configuration
+- [x] 1.0 Project scaffolding & base configuration
   - [x] 1.1 Create the `backend/` directory structure: `app/`, `app/routes/`, `app/agents/`, `app/agents/tools/`, `app/adapters/`, `app/configs/`, `app/models/`, `app/services/`, `tests/`, `logs/`. Add `__init__.py` files in each Python package directory
   - [x] 1.2 Create `backend/requirements.txt` with all dependencies: `fastapi`, `uvicorn[standard]`, `pyyaml`, `pydantic`, `python-dotenv`, `google-adk`, `google-genai`, `atlassian-python-api`, `httpx`, `pytest`, `pytest-asyncio`, `httpx` (for test client)
   - [x] 1.3 Create `backend/.env.example` as a template with all required environment variables (GOOGLE_API_KEY, JIRA_BASE_URL, JIRA_USER_EMAIL, JIRA_API_TOKEN, SNOW_USERNAME, SNOW_PASSWORD) with placeholder values and comments explaining each
   - [x] 1.4 Create `backend/.gitignore` — include: `venv/`, `__pycache__/`, `.env`, `logs/`, `*.pyc`, `.pytest_cache/`
-  - [ ] 1.5 Create `backend/app/main.py` — initialize FastAPI app with title "Agentic Intake System API". Add CORS middleware allowing origin `http://localhost:5173` (frontend dev server) with all methods and headers. Load environment variables from `.env` using `python-dotenv`. Register route modules (config, sessions, chat) under the `/api` prefix. Add a lifespan or startup event that logs the startup summary. Docstring on the module explaining its purpose
-  - [ ] 1.6 Verify the backend starts with `uvicorn app.main:app --reload --port 8000` and returns a response on the root or health endpoint
-  - [ ] 1.7 **Write task summary** → save to `tasks/task_summaries/summary-mvp1-intake-system-fastapi-task-1.md`
-  - [ ] 1.8 **Code review** → save to `tasks/code_reviews/review-mvp1-intake-system-fastapi-task-1.md`
-  - [ ] 1.9 **Code cleanup** → remove temp files, verify clean directory structure
+  - [x] 1.5 Create `backend/app/main.py` — initialize FastAPI app with title "Agentic Intake System API". Add CORS middleware allowing origin `http://localhost:5173` (frontend dev server) with all methods and headers. Load environment variables from `.env` using `python-dotenv`. Register route modules (config, sessions, chat) under the `/api` prefix. Add a lifespan or startup event that logs the startup summary. Docstring on the module explaining its purpose
+  - [x] 1.6 Verify the backend starts with `uvicorn app.main:app --reload --port 8000` and returns a response on the root or health endpoint
+  - [x] 1.7 **Write task summary** → save to `tasks/task_summaries/summary-mvp1-intake-system-fastapi-task-1.md`
+  - [x] 1.8 **Code review** → save to `tasks/code_reviews/review-mvp1-intake-system-fastapi-task-1.md`
+  - [x] 1.9 **Code cleanup** → remove temp files, verify clean directory structure
 
 - [ ] 2.0 Pydantic API models & config service
   - [ ] 2.1 Create `backend/app/models/schemas.py` — define Pydantic request models: `CreateSessionRequest` (user_id: str, product: str), `ChatRequest` (message: str, user_id: str). Google-style docstrings on each class describing all fields
