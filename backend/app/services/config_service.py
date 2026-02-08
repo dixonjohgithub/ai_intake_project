@@ -12,6 +12,8 @@ from abc import ABC, abstractmethod
 
 import yaml
 
+from app.models.intake_config import IntakeConfig
+
 logger = logging.getLogger("app")
 
 
@@ -116,27 +118,30 @@ class FileConfigService(ConfigService):
                 if not raw_config or not isinstance(raw_config, dict):
                     raise ValueError("YAML file is empty or not a dict")
 
-                questions = raw_config.get("questions", [])
+                # Validate against the IntakeConfig Pydantic model to catch
+                # schema errors at load time rather than during conversations
+                validated = IntakeConfig(**raw_config)
+
                 required_count = sum(
-                    1 for q in questions if q.get("required", False)
+                    1 for q in validated.questions if q.required
                 )
-                optional_count = len(questions) - required_count
+                optional_count = len(validated.questions) - required_count
 
                 steps = []
-                for step in raw_config.get("steps", []):
+                for step in validated.steps or []:
                     steps.append({
-                        "id": step.get("id", ""),
-                        "name": step.get("name", ""),
+                        "id": step.id,
+                        "name": step.name,
                     })
 
                 config_summary = {
                     "id": config_id,
-                    "product": raw_config.get("product", config_id),
-                    "description": raw_config.get("description", ""),
-                    "icon": raw_config.get("icon", "file-text"),
-                    "enabled": raw_config.get("enabled", True),
-                    "platform_type": raw_config.get("platform", {}).get("type", "unknown"),
-                    "question_count": len(questions),
+                    "product": validated.product,
+                    "description": validated.description or "",
+                    "icon": validated.icon or "file-text",
+                    "enabled": validated.enabled,
+                    "platform_type": validated.platform.type,
+                    "question_count": len(validated.questions),
                     "required_count": required_count,
                     "optional_count": optional_count,
                     "steps": steps,

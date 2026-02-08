@@ -187,7 +187,7 @@ class PlatformConfig(BaseModel):
             by platform type (see validate_platform_config).
     """
 
-    type: Literal["jira", "servicenow", "webhook"]
+    type: Literal["jira", "servicenow", "webhook", "test"]
     config: dict
 
     @model_validator(mode="after")
@@ -198,6 +198,7 @@ class PlatformConfig(BaseModel):
         - Jira: project_key, issue_type, base_url
         - ServiceNow: instance, table
         - Webhook: url
+        - Test: no required fields (used for demos without external access)
 
         Returns:
             The validated PlatformConfig instance.
@@ -210,6 +211,8 @@ class PlatformConfig(BaseModel):
             "jira": ["project_key", "issue_type", "base_url"],
             "servicenow": ["instance", "table"],
             "webhook": ["url"],
+            # Test platform has no required config — it just displays results
+            "test": [],
         }
 
         required = required_fields.get(self.type, [])

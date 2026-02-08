@@ -75,7 +75,7 @@ Do not start the next parent task until all three are complete.
 - [x] 0.0 Create feature branch
   - [x] 0.1 Create and checkout a new branch: `git checkout -b feature/mvp1-intake-system-frontend`
 
-- [ ] 1.0 Project scaffolding & base configuration
+- [x] 1.0 Project scaffolding & base configuration
   - [x] 1.1 Initialize a new Vite + React + TypeScript project in `frontend/` using `npm create vite@latest frontend -- --template react-ts`
   - [x] 1.2 Install Tailwind CSS and configure `tailwind.config.js` with content paths pointing to `./src/**/*.{ts,tsx}`
   - [x] 1.3 Install and initialize shadcn/ui. Configure the `components.json` with the project's color palette (brand red `#CC0000`, gold `#D4A843`)
@@ -86,56 +86,56 @@ Do not start the next parent task until all three are complete.
   - [x] 1.8 Create `src/types/index.ts` with all TypeScript interfaces from the API contract: `IntakeConfigSummary` (with description, icon, enabled, steps), `SessionInfo`, `SessionStatus`, `StepInfo`, `StepStatus`, all SSE event types (`SSEMessageEvent`, `SSEUIControlEvent`, `SSEProgressEvent`, `SSEStepChangeEvent`, `SSEToolCallEvent`, `SSESubmissionResultEvent`, `SSEErrorEvent`), the `SSEEvent` union type, and the `Message` UI state type
   - [x] 1.9 Create `src/services/api.ts` with functions: `getConfigs()` (GET /api/configs → `IntakeConfigSummary[]`), `createSession(userId, product)` (POST /api/sessions → `SessionInfo`), `getSessionStatus(sessionId)` (GET /api/sessions/{id}/status → `SessionStatus`). Each function must have a JSDoc comment
   - [x] 1.10 Create the icon map constant in `src/components/catalog/iconMap.ts` — maps icon string identifiers (sparkles, chart-bar, cog, headphones, code, shield, database, users, brain, cloud, file-check, zap) to Lucide icon components, with a `FileText` default fallback
-  - [ ] 1.11 Write unit tests for `api.ts` (mock fetch, verify correct URLs and request bodies)
-  - [ ] 1.12 **Write task summary** → save to `tasks/task_summaries/summary-mvp1-intake-system-frontend-task-1.md`
-  - [ ] 1.13 **Code review** → save to `tasks/code_reviews/review-mvp1-intake-system-frontend-task-1.md`
-  - [ ] 1.14 **Code cleanup** → remove temp files, verify clean directory structure
+  - [x] 1.11 Write unit tests for `api.ts` (mock fetch, verify correct URLs and request bodies)
+  - [x] 1.12 **Write task summary** → save to `tasks/task_summaries/summary-mvp1-intake-system-frontend-task-1.md`
+  - [x] 1.13 **Code review** → save to `tasks/code_reviews/review-mvp1-intake-system-frontend-task-1.md`
+  - [x] 1.14 **Code cleanup** → remove temp files, verify clean directory structure
 
-- [ ] 2.0 Shared layout components
-  - [ ] 2.1 Create `src/components/layout/Header.tsx` — brand red background (`#CC0000`), company logo placeholder (left), title "Welcome to the AI Intake Assistant" (center-left), white text. Fixed height. JSDoc on component
-  - [ ] 2.2 Create `src/components/layout/Footer.tsx` — light gray background, centered text "(c) 2026 Company Name. All rights reserved." JSDoc on component
-  - [ ] 2.3 Create `src/components/layout/PageLayout.tsx` — wrapper component that renders Header at top, children in the main area (flex-grow), and Footer at bottom. Full viewport height layout. JSDoc on component
-  - [ ] 2.4 Update `App.tsx` to wrap routes in `PageLayout`
-  - [ ] 2.5 Write unit tests for Header (renders title), Footer (renders copyright), PageLayout (renders children between header and footer)
-  - [ ] 2.6 **Write task summary** → save to `tasks/task_summaries/summary-mvp1-intake-system-frontend-task-2.md`
-  - [ ] 2.7 **Code review** → save to `tasks/code_reviews/review-mvp1-intake-system-frontend-task-2.md`
-  - [ ] 2.8 **Code cleanup** → remove temp files, verify clean directory structure
+- [x] 2.0 Shared layout components
+  - [x] 2.1 Create `src/components/layout/Header.tsx` — brand red background (`#CC0000`), company logo placeholder (left), title "Welcome to the AI Intake Assistant" (center-left), white text. Fixed height. JSDoc on component
+  - [x] 2.2 Create `src/components/layout/Footer.tsx` — light gray background, centered text "(c) 2026 Company Name. All rights reserved." JSDoc on component
+  - [x] 2.3 Create `src/components/layout/PageLayout.tsx` — wrapper component that renders Header at top, children in the main area (flex-grow), and Footer at bottom. Full viewport height layout. JSDoc on component
+  - [x] 2.4 Update `App.tsx` to wrap routes in `PageLayout`
+  - [x] 2.5 Write unit tests for Header (renders title), Footer (renders copyright), PageLayout (renders children between header and footer)
+  - [x] 2.6 **Write task summary** → save to `tasks/task_summaries/summary-mvp1-intake-system-frontend-task-2.md`
+  - [x] 2.7 **Code review** → save to `tasks/code_reviews/review-mvp1-intake-system-frontend-task-2.md`
+  - [x] 2.8 **Code cleanup** → remove temp files, verify clean directory structure
 
-- [ ] 3.0 Intake Catalog page
-  - [ ] 3.1 Create `src/components/catalog/IntakeCard.tsx` — accepts props: id, product, description, icon, enabled, questionCount, onSelect. Renders: icon from icon map, product name (bold), description (muted, 2-3 lines with line-clamp), bottom accent bar (gold `#D4A843` if enabled, gray `#CCCCCC` if disabled), question count badge (e.g., "8 questions"). Enabled state: clickable, `cursor: pointer`, hover shadow + scale(1.02). Disabled state: opacity 0.5-0.6, `cursor: not-allowed`, "Coming Soon" badge overlay, no hover effect. `role="button"`, `tabIndex={0}`, `aria-disabled` on disabled cards. JSDoc on component
-  - [ ] 3.2 Create `src/components/catalog/IntakeCardGrid.tsx` — accepts `configs` array and `onSelect` callback. Renders IntakeCards in a responsive CSS grid: 4 columns at >=1200px, 3 at >=768px, 2 at >=480px, 1 on mobile. If configs is empty, show "No intakes match your search." empty state. JSDoc on component
-  - [ ] 3.3 Create `src/components/catalog/SearchBar.tsx` — accepts `value` and `onChange` props. Renders: search icon (left, Lucide `Search`), text input with placeholder "Search intakes...", clear button (x icon, Lucide `X`) visible when value is non-empty. Centered, max-width ~600px, rounded border, `aria-label="Search intakes"`. JSDoc on component
-  - [ ] 3.4 Create `src/components/catalog/HeroSection.tsx` — full-width section with background image (`/images/hero-bg.jpg` or a CSS gradient fallback), dark overlay for text readability, white text. Main heading: "GenAI, Automation, and Data Analytics Intake Management". Welcome line: "Welcome, User!". Subtitle: "How can we help you today?". JSDoc on component
-  - [ ] 3.5 Create `src/hooks/useIntakeCatalog.ts` — custom hook that: fetches configs from `getConfigs()` on mount, maintains `searchQuery` state, filters configs by case-insensitive substring match on product name and description, returns `{ configs, searchQuery, setSearchQuery, isLoading, error }`. JSDoc on hook
-  - [ ] 3.6 Create `src/pages/CatalogPage.tsx` — assembles HeroSection + SearchBar + IntakeCardGrid. Uses `useIntakeCatalog` hook. On enabled card click: shows loading spinner on card, calls `createSession(userId, configId)`, navigates to `/intake/{sessionId}` on success. Shows error toast on failure. JSDoc on component
-  - [ ] 3.7 Add a placeholder hero background image at `frontend/public/images/hero-bg.jpg` (or use a CSS gradient as fallback)
-  - [ ] 3.8 Write unit tests for: IntakeCard (renders enabled state, renders disabled state, click handler called on enabled, click handler not called on disabled), SearchBar (renders input, clear button appears on input, calls onChange), useIntakeCatalog (fetches configs, filters by search query)
-  - [ ] 3.9 **Write task summary** → save to `tasks/task_summaries/summary-mvp1-intake-system-frontend-task-3.md`
-  - [ ] 3.10 **Code review** → save to `tasks/code_reviews/review-mvp1-intake-system-frontend-task-3.md`
-  - [ ] 3.11 **Code cleanup** → remove temp files, verify clean directory structure
+- [x] 3.0 Intake Catalog page
+  - [x] 3.1 Create `src/components/catalog/IntakeCard.tsx` — accepts props: id, product, description, icon, enabled, questionCount, onSelect. Renders: icon from icon map, product name (bold), description (muted, 2-3 lines with line-clamp), bottom accent bar (gold `#D4A843` if enabled, gray `#CCCCCC` if disabled), question count badge (e.g., "8 questions"). Enabled state: clickable, `cursor: pointer`, hover shadow + scale(1.02). Disabled state: opacity 0.5-0.6, `cursor: not-allowed`, "Coming Soon" badge overlay, no hover effect. `role="button"`, `tabIndex={0}`, `aria-disabled` on disabled cards. JSDoc on component
+  - [x] 3.2 Create `src/components/catalog/IntakeCardGrid.tsx` — accepts `configs` array and `onSelect` callback. Renders IntakeCards in a responsive CSS grid: 4 columns at >=1200px, 3 at >=768px, 2 at >=480px, 1 on mobile. If configs is empty, show "No intakes match your search." empty state. JSDoc on component
+  - [x] 3.3 Create `src/components/catalog/SearchBar.tsx` — accepts `value` and `onChange` props. Renders: search icon (left, Lucide `Search`), text input with placeholder "Search intakes...", clear button (x icon, Lucide `X`) visible when value is non-empty. Centered, max-width ~600px, rounded border, `aria-label="Search intakes"`. JSDoc on component
+  - [x] 3.4 Create `src/components/catalog/HeroSection.tsx` — full-width section with background image (`/images/hero-bg.jpg` or a CSS gradient fallback), dark overlay for text readability, white text. Main heading: "GenAI, Automation, and Data Analytics Intake Management". Welcome line: "Welcome, User!". Subtitle: "How can we help you today?". JSDoc on component
+  - [x] 3.5 Create `src/hooks/useIntakeCatalog.ts` — custom hook that: fetches configs from `getConfigs()` on mount, maintains `searchQuery` state, filters configs by case-insensitive substring match on product name and description, returns `{ configs, searchQuery, setSearchQuery, isLoading, error }`. JSDoc on hook
+  - [x] 3.6 Create `src/pages/CatalogPage.tsx` — assembles HeroSection + SearchBar + IntakeCardGrid. Uses `useIntakeCatalog` hook. On enabled card click: shows loading spinner on card, calls `createSession(userId, configId)`, navigates to `/intake/{sessionId}` on success. Shows error toast on failure. JSDoc on component
+  - [x] 3.7 Add a placeholder hero background image at `frontend/public/images/hero-bg.jpg` (or use a CSS gradient as fallback)
+  - [x] 3.8 Write unit tests for: IntakeCard (renders enabled state, renders disabled state, click handler called on enabled, click handler not called on disabled), SearchBar (renders input, clear button appears on input, calls onChange), useIntakeCatalog (fetches configs, filters by search query)
+  - [x] 3.9 **Write task summary** → save to `tasks/task_summaries/summary-mvp1-intake-system-frontend-task-3.md`
+  - [x] 3.10 **Code review** → save to `tasks/code_reviews/review-mvp1-intake-system-frontend-task-3.md`
+  - [x] 3.11 **Code cleanup** → remove temp files, verify clean directory structure
 
-- [ ] 4.0 Chat core components
-  - [ ] 4.1 Create `src/components/intake/MessageBubble.tsx` — accepts `role` ("user" | "assistant"), `content` (string), `timestamp` (optional string). Renders: role label ("AI ASSISTANT" or "USER") above the bubble, timestamp (12px, muted gray), message content with markdown-safe rendering. Assistant messages: left-aligned, light gray background (`#F7F7F7`). User messages: left-aligned, white background, distinguishable from assistant via role label and subtle styling difference. Rounded corners. JSDoc on component
-  - [ ] 4.2 Create `src/components/intake/TypingIndicator.tsx` — renders "AI ASSISTANT" label and three animated bouncing dots. Shown when `isStreaming` is true. CSS animation for the dots (staggered bounce). JSDoc on component
-  - [ ] 4.3 Create `src/components/intake/ChatInput.tsx` — accepts `onSend` callback and `disabled` boolean. Renders: textarea with placeholder "Type your response here...", send button (Lucide `SendHorizontal` or arrow icon) on the right. Enter sends message (calls `onSend` with trimmed text, clears input). Shift+Enter inserts a new line. Disabled state: grayed out, input not editable, send button not clickable. Auto-focus on mount. Footer hint text below: "Press Enter to send, Shift+Enter for new line". JSDoc on component
-  - [ ] 4.4 Create `src/components/intake/ChatWindow.tsx` — accepts `messages` array, `isStreaming`, `onSend`, and optional `uiControl`/`submissionResult` display logic (these will be wired in later tasks). Renders: scrollable message list container with `role="log"` and `aria-live="polite"`, auto-scrolls to bottom on new messages (useEffect with ref), maps messages to MessageBubble, shows TypingIndicator when streaming, ChatInput at the bottom. JSDoc on component
-  - [ ] 4.5 Write unit tests for: MessageBubble (renders user message, renders assistant message, renders timestamp), ChatInput (calls onSend on Enter, does not send on Shift+Enter, disabled state prevents sending), TypingIndicator (renders dots), ChatWindow (renders messages, shows typing indicator when streaming)
-  - [ ] 4.6 **Write task summary** → save to `tasks/task_summaries/summary-mvp1-intake-system-frontend-task-4.md`
-  - [ ] 4.7 **Code review** → save to `tasks/code_reviews/review-mvp1-intake-system-frontend-task-4.md`
-  - [ ] 4.8 **Code cleanup** → remove temp files, verify clean directory structure
+- [x] 4.0 Chat core components
+  - [x] 4.1 Create `src/components/intake/MessageBubble.tsx` — accepts `role` ("user" | "assistant"), `content` (string), `timestamp` (optional string). Renders: role label ("AI ASSISTANT" or "USER") above the bubble, timestamp (12px, muted gray), message content with markdown-safe rendering. Assistant messages: left-aligned, light gray background (`#F7F7F7`). User messages: left-aligned, white background, distinguishable from assistant via role label and subtle styling difference. Rounded corners. JSDoc on component
+  - [x] 4.2 Create `src/components/intake/TypingIndicator.tsx` — renders "AI ASSISTANT" label and three animated bouncing dots. Shown when `isStreaming` is true. CSS animation for the dots (staggered bounce). JSDoc on component
+  - [x] 4.3 Create `src/components/intake/ChatInput.tsx` — accepts `onSend` callback and `disabled` boolean. Renders: textarea with placeholder "Type your response here...", send button (Lucide `SendHorizontal` or arrow icon) on the right. Enter sends message (calls `onSend` with trimmed text, clears input). Shift+Enter inserts a new line. Disabled state: grayed out, input not editable, send button not clickable. Auto-focus on mount. Footer hint text below: "Press Enter to send, Shift+Enter for new line". JSDoc on component
+  - [x] 4.4 Create `src/components/intake/ChatWindow.tsx` — accepts `messages` array, `isStreaming`, `onSend`, and optional `uiControl`/`submissionResult` display logic (these will be wired in later tasks). Renders: scrollable message list container with `role="log"` and `aria-live="polite"`, auto-scrolls to bottom on new messages (useEffect with ref), maps messages to MessageBubble, shows TypingIndicator when streaming, ChatInput at the bottom. JSDoc on component
+  - [x] 4.5 Write unit tests for: MessageBubble (renders user message, renders assistant message, renders timestamp), ChatInput (calls onSend on Enter, does not send on Shift+Enter, disabled state prevents sending), TypingIndicator (renders dots), ChatWindow (renders messages, shows typing indicator when streaming)
+  - [x] 4.6 **Write task summary** → save to `tasks/task_summaries/summary-mvp1-intake-system-frontend-task-4.md`
+  - [x] 4.7 **Code review** → save to `tasks/code_reviews/review-mvp1-intake-system-frontend-task-4.md`
+  - [x] 4.8 **Code cleanup** → remove temp files, verify clean directory structure
 
 - [ ] 5.0 SSE stream handler & state management
-  - [ ] 5.1 Create `src/stores/chatStore.ts` — Zustand store with state: `messages` (Message[]), `isStreaming` (boolean), `progress` ({answered, total, currentStepIndex, steps}), `submissionResult` ({ticketId, ticketUrl} | null), `currentStep` (StepInfo | null), `error` (string | null). Actions: `addUserMessage`, `startAssistantMessage`, `appendToAssistantMessage`, `attachUIControl`, `setProgress`, `setCurrentStep`, `setSubmissionResult`, `setError`, `setStreaming`, `reset`. JSDoc on store and each action
-  - [ ] 5.2 Create `src/hooks/useChat.ts` — custom hook that accepts `sessionId` and `userId`. Implements `sendMessage(text)` function that: adds user message to store, sets streaming true, POSTs to `/api/chat/{sessionId}`, reads the response as a ReadableStream, parses SSE `data:` lines, dispatches each event type to the correct store action. JSDoc on hook and sendMessage
-  - [ ] 5.3 Implement `message` event handling in useChat — accumulate chunks into the current assistant message. If no assistant message exists yet, create one via `startAssistantMessage`. Subsequent chunks call `appendToAssistantMessage`
-  - [ ] 5.4 Implement `ui_control` event handling — call `attachUIControl` to attach the control data to the last assistant message in the store
-  - [ ] 5.5 Implement `progress` event handling — call `setProgress` with answered/total/index from the event
-  - [ ] 5.6 Implement `step_change` event handling — call `setCurrentStep` with step info from the event
-  - [ ] 5.7 Implement `submission_result` event handling — if status is "submitted", call `setSubmissionResult` with ticketId and ticketUrl
-  - [ ] 5.8 Implement `error` event handling — call `setError` with the error message
-  - [ ] 5.9 Implement `[DONE]` handling — set streaming to false
-  - [ ] 5.10 Implement `tool_call` event handling — optionally store tool call name for display (e.g., "Submitting to Jira...")
-  - [ ] 5.11 Write unit tests for: chatStore (all actions modify state correctly), useChat (mock fetch with SSE response, verify correct store dispatches for each event type)
+  - [x] 5.1 Create `src/stores/chatStore.ts` — Zustand store with state: `messages` (Message[]), `isStreaming` (boolean), `progress` ({answered, total, currentStepIndex, steps}), `submissionResult` ({ticketId, ticketUrl} | null), `currentStep` (StepInfo | null), `error` (string | null). Actions: `addUserMessage`, `startAssistantMessage`, `appendToAssistantMessage`, `attachUIControl`, `setProgress`, `setCurrentStep`, `setSubmissionResult`, `setError`, `setStreaming`, `reset`. JSDoc on store and each action
+  - [x] 5.2 Create `src/hooks/useChat.ts` — custom hook that accepts `sessionId` and `userId`. Implements `sendMessage(text)` function that: adds user message to store, sets streaming true, POSTs to `/api/chat/{sessionId}`, reads the response as a ReadableStream, parses SSE `data:` lines, dispatches each event type to the correct store action. JSDoc on hook and sendMessage
+  - [x] 5.3 Implement `message` event handling in useChat — accumulate chunks into the current assistant message. If no assistant message exists yet, create one via `startAssistantMessage`. Subsequent chunks call `appendToAssistantMessage`
+  - [x] 5.4 Implement `ui_control` event handling — call `attachUIControl` to attach the control data to the last assistant message in the store
+  - [x] 5.5 Implement `progress` event handling — call `setProgress` with answered/total/index from the event
+  - [x] 5.6 Implement `step_change` event handling — call `setCurrentStep` with step info from the event
+  - [x] 5.7 Implement `submission_result` event handling — if status is "submitted", call `setSubmissionResult` with ticketId and ticketUrl
+  - [x] 5.8 Implement `error` event handling — call `setError` with the error message
+  - [x] 5.9 Implement `[DONE]` handling — set streaming to false
+  - [x] 5.10 Implement `tool_call` event handling — optionally store tool call name for display (e.g., "Submitting to Jira...")
+  - [x] 5.11 Write unit tests for: chatStore (all actions modify state correctly), useChat (mock fetch with SSE response, verify correct store dispatches for each event type)
   - [ ] 5.12 **Write task summary** → save to `tasks/task_summaries/summary-mvp1-intake-system-frontend-task-5.md`
   - [ ] 5.13 **Code review** → save to `tasks/code_reviews/review-mvp1-intake-system-frontend-task-5.md`
   - [ ] 5.14 **Code cleanup** → remove temp files, verify clean directory structure

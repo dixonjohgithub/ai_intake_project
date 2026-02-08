@@ -18,6 +18,8 @@ from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from google.adk.sessions import InMemorySessionService
+
 from app.logging_config import setup_logging
 from app.routes import chat, config, sessions
 from app.services.config_service import FileConfigService
@@ -44,9 +46,33 @@ async def lifespan(application: FastAPI) -> AsyncGenerator[None, None]:
     """
     setup_logging()
 
+    # MongoDB config storage is planned for production but not yet implemented.
+    # For now, always use the filesystem-based config service.
+    mongo_uri = os.environ.get("MONGO_URI")
+    if mongo_uri:
+        logger.info(
+            "",
+            extra={
+                "event_data": {
+                    "event": "app.startup",
+                    "message": "MONGO_URI is set but MongoDB config support is not yet "
+                    "implemented. Using filesystem config service for now.",
+                }
+            },
+        )
+
     config_dir = os.path.join(os.path.dirname(__file__), "configs")
     config_service = FileConfigService(config_dir=config_dir)
     application.state.config_service = config_service
+
+    # ADK session service for storing conversation state in memory.
+    # Will be replaced with a persistent store for production.
+    session_service = InMemorySessionService()
+    application.state.session_service = session_service
+
+    # Lookup map from session_id → user_id so the status endpoint can retrieve
+    # sessions without requiring the user_id in the URL path
+    application.state.session_lookup: dict[str, str] = {}
 
     # Load configs and log startup summary
     loaded_configs = await config_service.list_configs()

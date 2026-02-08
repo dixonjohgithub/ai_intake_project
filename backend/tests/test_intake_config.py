@@ -304,6 +304,19 @@ class TestPlatformConfig:
         platform = PlatformConfig(**data)
         assert platform.type == "webhook"
 
+    def test_valid_test_platform_config(self) -> None:
+        """Test platform with empty config parses correctly."""
+        data = {"type": "test", "config": {}}
+        platform = PlatformConfig(**data)
+        assert platform.type == "test"
+
+    def test_test_platform_with_extra_config(self) -> None:
+        """Test platform accepts optional config fields without error."""
+        data = {"type": "test", "config": {"output_format": "markdown"}}
+        platform = PlatformConfig(**data)
+        assert platform.type == "test"
+        assert platform.config["output_format"] == "markdown"
+
 
 # ---------------------------------------------------------------------------
 # FieldAggregation model tests
