@@ -1,0 +1,123 @@
+"""FastAPI entry point for the Agentic Intake System backend.
+
+Initializes the FastAPI application, configures CORS for the frontend dev server,
+loads environment variables, registers API route modules, and sets up structured
+logging on startup. This is the single entry point for the backend — all HTTP
+requests flow through here to the appropriate route handler.
+
+Run locally with:
+    uvicorn app.main:app --reload --port 8000
+"""
+
+import logging
+import os
+from contextlib import asynccontextmanager
+from typing import AsyncGenerator
+
+from dotenv import load_dotenv
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.logging_config import setup_logging
+from app.routes import chat, config, sessions
+from app.services.config_service import FileConfigService
+
+# Load environment variables from .env before anything else accesses them
+load_dotenv()
+
+logger = logging.getLogger("app")
+
+
+@asynccontextmanager
+async def lifespan(application: FastAPI) -> AsyncGenerator[None, None]:
+    """Manages application startup and shutdown lifecycle events.
+
+    On startup: initializes structured logging, loads intake configs from the
+    filesystem, and logs a startup summary. On shutdown: placeholder for future
+    cleanup (e.g., closing database connections).
+
+    Args:
+        application: The FastAPI application instance.
+
+    Yields:
+        None — control returns to FastAPI to serve requests.
+    """
+    setup_logging()
+
+    config_dir = os.path.join(os.path.dirname(__file__), "configs")
+    config_service = FileConfigService(config_dir=config_dir)
+    application.state.config_service = config_service
+
+    # Load configs and log startup summary
+    loaded_configs = await config_service.list_configs()
+    enabled_count = sum(1 for c in loaded_configs if c.get("enabled", True))
+
+    logger.info(
+        "",
+        extra={
+            "event_data": {
+                "event": "app.startup",
+                "config_source": "filesystem",
+                "configs_loaded": len(loaded_configs),
+                "configs_enabled": enabled_count,
+                "adapters_registered": ["jira"],
+                "environment": "development",
+                "log_dir": "logs/",
+            }
+        },
+    )
+
+    for cfg in loaded_configs:
+        logger.info(
+            "",
+            extra={
+                "event_data": {
+                    "event": "app.config_loaded",
+                    "config_id": cfg.get("id", "unknown"),
+                    "product": cfg.get("product", "unknown"),
+                    "enabled": cfg.get("enabled", True),
+                    "question_count": cfg.get("question_count", 0),
+                    "platform_type": cfg.get("platform_type", "unknown"),
+                    "validation_result": "valid",
+                }
+            },
+        )
+
+    yield
+
+    # Shutdown — future cleanup goes here
+
+
+app = FastAPI(
+    title="Agentic Intake System API",
+    description="Backend API for the agentic conversational intake system.",
+    version="0.1.0",
+    lifespan=lifespan,
+)
+
+# CORS middleware — allow the frontend dev server to call the API
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Register route modules under the /api prefix
+app.include_router(config.router, prefix="/api")
+app.include_router(sessions.router, prefix="/api")
+app.include_router(chat.router, prefix="/api")
+
+
+@app.get("/health")
+async def health_check() -> dict[str, str]:
+    """Returns a simple health check response.
+
+    Used to verify the backend is running and reachable. No authentication
+    required. Useful for load balancers and development smoke tests.
+
+    Returns:
+        A dict with status "ok".
+    """
+    return {"status": "ok"}
