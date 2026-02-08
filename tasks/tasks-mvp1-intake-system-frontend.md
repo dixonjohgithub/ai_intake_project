@@ -136,7 +136,7 @@ Do not start the next parent task until all three are complete.
   - [x] 5.9 Implement `[DONE]` handling — set streaming to false
   - [x] 5.10 Implement `tool_call` event handling — optionally store tool call name for display (e.g., "Submitting to Jira...")
   - [x] 5.11 Write unit tests for: chatStore (all actions modify state correctly), useChat (mock fetch with SSE response, verify correct store dispatches for each event type)
-  - [ ] 5.12 **Write task summary** → save to `tasks/task_summaries/summary-mvp1-intake-system-frontend-task-5.md`
+  - [x] 5.12 **Write task summary** → save to `tasks/task_summaries/summary-mvp1-intake-system-frontend-task-5.md`
   - [ ] 5.13 **Code review** → save to `tasks/code_reviews/review-mvp1-intake-system-frontend-task-5.md`
   - [ ] 5.14 **Code cleanup** → remove temp files, verify clean directory structure
 
