@@ -1,0 +1,214 @@
+# =============================================================================
+# Product Feature Intake — Enabled Demo Configuration
+# =============================================================================
+#
+# This is the primary intake config for the MVP1 demo. It walks users through
+# a conversational intake for product feature requests, collecting business
+# case, technical details, classification, and additional information.
+#
+# Platform: Uses the "test" adapter, which simulates ticket creation without
+# requiring Jira credentials. To switch to real Jira submission:
+#
+#   1. Change platform.type from "test" to "jira"
+#   2. Update platform.config with your Jira details:
+#        config:
+#          project_key: "YOUR_PROJECT"     # e.g., "FEAT"
+#          issue_type: "Task"              # or "Story", "Bug", etc.
+#          base_url: "https://your-org.atlassian.net"
+#   3. Set environment variables: JIRA_USER_EMAIL, JIRA_API_TOKEN
+#
+# See INTAKE_GUIDE.md for full documentation on config options.
+# =============================================================================
+
+product: "Product Feature Intake"
+description: "Submit a product feature request with business case and technical requirements"
+icon: "sparkles"
+enabled: true
+
+# --- Platform Configuration ---------------------------------------------------
+# Using "test" adapter for demo — no external credentials needed.
+# The TestAdapter generates a fake ticket ID and logs the full payload.
+platform:
+  type: "test"
+  config: {}
+
+# --- Step Grouping ------------------------------------------------------------
+# Steps provide the frontend with a progress indicator. Questions are presented
+# in the order they appear in the questions list, but the step indicator shows
+# which phase the user is in.
+steps:
+  - id: "business"
+    name: "Business Case"
+    description: "Let's start by understanding the business problem and requirements."
+    question_ids: ["q1", "q2"]
+
+  - id: "technical"
+    name: "Technical Details"
+    description: "Now let's capture the technical scope and target platform."
+    question_ids: ["q3", "q4"]
+
+  - id: "classification"
+    name: "Classification"
+    description: "Help us classify and prioritize this request."
+    question_ids: ["q5", "q6"]
+
+  - id: "additional"
+    name: "Additional Info"
+    description: "Almost done — any additional details to include?"
+    question_ids: ["q7", "q8"]
+
+# --- Questions ----------------------------------------------------------------
+# Questions are presented to the user in this exact order. Each question maps
+# to a platform field via platform_field. The agent validates answers against
+# the criteria before accepting them.
+questions:
+
+  # ---- Step 1: Business Case ----
+
+  - id: "q1"
+    text: >-
+      What business problem does this feature request address? Please describe
+      the current pain point and its impact on users or operations.
+    type: "text"
+    required: true
+    platform_field: "description"
+    criteria:
+      guideline: >-
+        Provide a clear description of the business problem, including who is
+        affected, what the current experience looks like, and the measurable
+        impact. A strong answer explains the 'why' behind the request.
+      min_length: 50
+      must_include_keywords:
+        - "impact"
+        - "users"
+
+  - id: "q2"
+    text: >-
+      What are the technical requirements or constraints for this feature?
+      Include any system dependencies, performance expectations, or integration
+      needs.
+    type: "text"
+    required: true
+    # Maps to the same field as q1 — combined via field_aggregation below
+    platform_field: "description"
+    criteria:
+      guideline: >-
+        Describe the technical scope including system dependencies, performance
+        requirements, data considerations, and any known constraints. Be
+        specific about what needs to change or be built.
+      min_length: 50
+
+  # ---- Step 2: Technical Details ----
+
+  - id: "q3"
+    text: >-
+      What is the expected timeline for this feature? Please describe any key
+      milestones or deadlines.
+    type: "text"
+    required: true
+    platform_field: "timeline"
+    criteria:
+      guideline: >-
+        Provide a realistic timeline with key milestones or hard deadlines.
+        Include any external dependencies that affect timing (e.g., regulatory
+        deadlines, partner launches).
+      format: "date_range"
+
+  - id: "q4"
+    text: "Which platform is this feature targeting?"
+    type: "dropdown"
+    required: true
+    platform_field: "target_platform"
+    criteria:
+      guideline: "Select the primary platform this feature will be built for."
+    options:
+      - label: "Web Application"
+        value: "web"
+      - label: "iOS"
+        value: "ios"
+      - label: "Android"
+        value: "android"
+      - label: "API"
+        value: "api"
+      - label: "Desktop"
+        value: "desktop"
+
+  # ---- Step 3: Classification ----
+
+  - id: "q5"
+    text: "What priority level would you assign to this request?"
+    type: "dropdown"
+    required: true
+    platform_field: "priority"
+    criteria:
+      guideline: >-
+        Select the priority that reflects the business urgency. Critical and
+        High priorities require a brief justification explaining why this
+        cannot wait.
+      requires_justification: true
+    options:
+      - label: "Critical"
+        value: "critical"
+      - label: "High"
+        value: "high"
+      - label: "Medium"
+        value: "medium"
+      - label: "Low"
+        value: "low"
+
+  - id: "q6"
+    text: "What type of request is this? Select all that apply (up to 3)."
+    type: "multi-select"
+    required: true
+    platform_field: "request_type"
+    criteria:
+      guideline: "Select the categories that best describe this request. Choose up to 3 that apply."
+      max_selections: 3
+    options:
+      - label: "New Feature"
+        value: "new_feature"
+      - label: "Bug Fix"
+        value: "bug_fix"
+      - label: "Enhancement"
+        value: "enhancement"
+      - label: "Data Request"
+        value: "data_request"
+      - label: "Integration"
+        value: "integration"
+
+  # ---- Step 4: Additional Info ----
+
+  - id: "q7"
+    text: "Are there any accessibility requirements for this feature?"
+    type: "text"
+    required: false
+    platform_field: "accessibility"
+    skip_default: "None specified"
+    criteria:
+      guideline: >-
+        Describe any accessibility needs such as screen reader support, keyboard
+        navigation, color contrast requirements, or WCAG compliance targets.
+        Skip if not applicable.
+
+  - id: "q8"
+    text: >-
+      Are there any related documentation links you'd like to include?
+      (e.g., design specs, PRDs, architecture diagrams)
+    type: "text"
+    required: false
+    platform_field: "documentation_links"
+    # skip_default is omitted (defaults to null) — when the user skips this
+    # question, the field is omitted from submission entirely rather than
+    # being set to a placeholder value
+    criteria:
+      guideline: "Provide URLs to any relevant documentation. Skip if none are available."
+      format: "url_list"
+
+# --- Field Aggregation --------------------------------------------------------
+# When multiple questions map to the same platform_field, this controls how
+# their answers are combined. The template uses {question_id} placeholders
+# that get replaced with actual answers at submission time.
+field_aggregation:
+  description:
+    separator: "\n\n---\n\n"
+    template: "## Business Problem\n{q1}\n\n## Technical Requirements\n{q2}"

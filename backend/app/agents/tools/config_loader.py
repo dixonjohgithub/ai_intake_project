@@ -97,6 +97,10 @@ def load_all_configs(config_dir: str) -> list[IntakeConfig]:
         if not filename.endswith(".yaml") and not filename.endswith(".yml"):
             continue
 
+        # Skip template and internal files (prefixed with underscore)
+        if filename.startswith("_"):
+            continue
+
         file_path = os.path.join(config_dir, filename)
 
         try:

@@ -11,17 +11,20 @@ Run locally with:
 
 import logging
 import os
+import re
 from contextlib import asynccontextmanager
 from typing import AsyncGenerator
 
 from dotenv import load_dotenv
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.base import BaseHTTPMiddleware
 
 from google.adk.sessions import InMemorySessionService
 
 from app.logging_config import setup_logging
 from app.routes import chat, config, sessions
+from app.services.audit_logger import AuditLogger
 from app.services.config_service import FileConfigService
 
 # Load environment variables from .env before anything else accesses them
@@ -129,6 +132,78 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+# ---------------------------------------------------------------------------
+# HTTP request/response logging middleware
+# ---------------------------------------------------------------------------
+
+# Matches session_id in URL paths like /api/chat/{session_id} or
+# /api/sessions/{session_id}/status
+_SESSION_ID_PATTERN = re.compile(r"/api/(?:chat|sessions)/([^/]+)")
+
+
+class RequestLoggingMiddleware(BaseHTTPMiddleware):
+    """Logs structured events for every HTTP request and response.
+
+    Emits an ``app.request`` event when a request arrives and an
+    ``app.response`` event when the response is sent, including latency
+    measured via ``AuditLogger.timed()``. Extracts session_id from the URL
+    path when available for log correlation.
+    """
+
+    async def dispatch(self, request: Request, call_next: object) -> Response:
+        """Processes a request through the middleware chain with logging.
+
+        Args:
+            request: The incoming HTTP request.
+            call_next: The next middleware or route handler in the chain.
+
+        Returns:
+            The HTTP response from the downstream handler.
+        """
+        method = request.method
+        path = request.url.path
+
+        # Extract session_id from the URL path if present
+        session_id_match = _SESSION_ID_PATTERN.search(path)
+        session_id = session_id_match.group(1) if session_id_match else None
+
+        logger.info(
+            "",
+            extra={
+                "event_data": {
+                    "event": "app.request",
+                    "method": method,
+                    "path": path,
+                    "session_id": session_id,
+                }
+            },
+        )
+
+        with AuditLogger.timed("http_request") as timing:
+            response = await call_next(request)
+
+        logger.info(
+            "",
+            extra={
+                "event_data": {
+                    "event": "app.response",
+                    "method": method,
+                    "path": path,
+                    "status_code": response.status_code,
+                    "latency_ms": round(timing["latency_ms"], 2),
+                    "session_id": session_id,
+                }
+            },
+        )
+
+        return response
+
+
+# Add request logging middleware — runs after CORS so it only sees
+# requests that pass CORS checks
+app.add_middleware(RequestLoggingMiddleware)
 
 # Register route modules under the /api prefix
 app.include_router(config.router, prefix="/api")

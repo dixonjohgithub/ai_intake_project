@@ -1,0 +1,17 @@
+# Placeholder configuration — not yet active.
+# Set enabled: true and add questions when this intake is ready.
+# See INTAKE_GUIDE.md and _template.yaml for instructions.
+
+product: "Submit a Gen AI Idea"
+description: "Propose use cases for generative AI to enhance operations and customer experience"
+icon: "brain"
+enabled: false
+
+platform:
+  type: "jira"
+  config:
+    project_key: "PLACEHOLDER"
+    issue_type: "Task"
+    base_url: "https://placeholder.atlassian.net"
+
+questions: []

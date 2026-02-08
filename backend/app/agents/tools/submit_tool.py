@@ -13,6 +13,7 @@ dispatches.
 
 from app.adapters.registry import get_adapter
 from app.agents.tools.aggregation_tool import aggregate_fields
+from app.audit_logger import current_audit_logger
 
 
 async def submit_intake(state: dict) -> dict:
@@ -22,6 +23,10 @@ async def submit_intake(state: dict) -> dict:
     aggregation tool, then dispatches to the correct platform adapter
     via the adapter registry. Updates session state with the ticket
     details on success.
+
+    Reads the current request's AuditLogger from the context variable
+    and passes it to the adapter for platform audit logging. The
+    context variable is set by the FastAPI endpoint before processing.
 
     Args:
         state: The ADK session state dict containing "config" (with
@@ -39,8 +44,12 @@ async def submit_intake(state: dict) -> dict:
 
     payload = aggregate_fields(state)
 
+    # Read the audit logger from the request-scoped context variable
+    # so platform adapters can log API calls without changing tool signatures
+    audit = current_audit_logger.get(None)
+
     adapter = get_adapter(platform_type)
-    result = await adapter.submit(payload, platform_config)
+    result = await adapter.submit(payload, platform_config, audit=audit)
 
     if result.success:
         state["ticket_id"] = result.ticket_id

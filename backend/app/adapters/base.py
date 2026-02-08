@@ -9,8 +9,14 @@ Adding a new platform means creating one adapter file and registering
 it in the registry. No agent code changes needed.
 """
 
+from __future__ import annotations
+
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from app.audit_logger import AuditLogger
 
 
 @dataclass
@@ -48,7 +54,10 @@ class SubmissionAdapter(ABC):
 
     @abstractmethod
     async def submit(
-        self, payload: dict, platform_config: dict
+        self,
+        payload: dict,
+        platform_config: dict,
+        audit: AuditLogger | None = None,
     ) -> SubmissionResult:
         """Submits the aggregated intake payload to the platform.
 
@@ -62,6 +71,9 @@ class SubmissionAdapter(ABC):
             platform_config: Platform connection settings from the YAML
                 config's platform.config section (e.g., project_key,
                 base_url for Jira).
+            audit: Optional AuditLogger for platform audit logging.
+                When provided, the adapter logs platform_request,
+                platform_response, and platform_submission/platform_error.
 
         Returns:
             A SubmissionResult with success status, ticket details on
@@ -71,7 +83,9 @@ class SubmissionAdapter(ABC):
 
     @abstractmethod
     async def validate_connection(
-        self, platform_config: dict
+        self,
+        platform_config: dict,
+        audit: AuditLogger | None = None,
     ) -> bool:
         """Checks that credentials and config are valid for this platform.
 
@@ -81,6 +95,7 @@ class SubmissionAdapter(ABC):
         Args:
             platform_config: Platform connection settings from the YAML
                 config's platform.config section.
+            audit: Optional AuditLogger for platform audit logging.
 
         Returns:
             True if the connection is valid and the adapter can submit,

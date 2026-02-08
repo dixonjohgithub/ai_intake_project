@@ -1,4 +1,5 @@
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { HeroSection } from '../components/catalog/HeroSection';
 import { SearchBar } from '../components/catalog/SearchBar';
@@ -24,8 +25,21 @@ const DEFAULT_USER_ID = 'user-default';
  */
 export function CatalogPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { configs, searchQuery, setSearchQuery, isLoading, error } =
     useIntakeCatalog();
+
+  // Display error messages passed via navigation state (e.g., session not found)
+  const [navError, setNavError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const state = location.state as { error?: string } | null;
+    if (state?.error) {
+      setNavError(state.error);
+      // Clear the navigation state so the error doesn't persist on refresh
+      navigate(location.pathname, { replace: true, state: {} });
+    }
+  }, [location.state]);
 
   /**
    * Handles card selection by creating a new session and navigating
@@ -57,13 +71,21 @@ export function CatalogPage() {
   }
 
   if (error) {
+    // Network errors indicate the backend is down — show a clearer message
+    const isNetworkError =
+      error.includes('Failed to fetch') || error.includes('NetworkError');
+
     return (
       <div className="flex flex-col items-center justify-center py-32 px-6">
-        <p className="text-red-600 text-lg mb-4">{error}</p>
+        <p className="text-red-600 text-lg mb-4">
+          {isNetworkError
+            ? 'Backend is unavailable. Please try again later.'
+            : error}
+        </p>
         <button
           type="button"
           onClick={() => window.location.reload()}
-          className="px-4 py-2 bg-brand-red text-white rounded-lg hover:bg-red-700 transition-colors"
+          className="px-4 py-2 bg-brand-red text-white rounded-lg hover:bg-red-700 transition-colors focus:outline-none focus:ring-2 focus:ring-brand-red focus:ring-offset-2"
         >
           Retry
         </button>
@@ -73,6 +95,21 @@ export function CatalogPage() {
 
   return (
     <div>
+      {navError && (
+        <div
+          role="alert"
+          className="bg-red-50 border border-red-200 text-red-700 px-6 py-3 text-center"
+        >
+          {navError}
+          <button
+            onClick={() => setNavError(null)}
+            className="ml-4 text-red-500 hover:text-red-700 font-medium focus:outline-none focus:ring-2 focus:ring-red-500 rounded"
+            aria-label="Dismiss error"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
       <HeroSection />
 
       <div className="max-w-7xl mx-auto px-6 py-8">

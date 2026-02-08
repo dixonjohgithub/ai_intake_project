@@ -1,0 +1,17 @@
+# Placeholder configuration — not yet active.
+# Set enabled: true and add questions when this intake is ready.
+# See INTAKE_GUIDE.md and _template.yaml for instructions.
+
+product: "Automation Intake"
+description: "Submit a request to automate your operations and processes"
+icon: "cog"
+enabled: false
+
+platform:
+  type: "jira"
+  config:
+    project_key: "PLACEHOLDER"
+    issue_type: "Task"
+    base_url: "https://placeholder.atlassian.net"
+
+questions: []

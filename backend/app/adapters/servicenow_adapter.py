@@ -7,11 +7,17 @@ Not registered in ADAPTER_REGISTRY for MVP1. Register when ServiceNow
 integration is needed by uncommenting the entry in registry.py.
 """
 
+from __future__ import annotations
+
 import os
+from typing import TYPE_CHECKING
 
 import httpx
 
 from app.adapters.base import SubmissionAdapter, SubmissionResult
+
+if TYPE_CHECKING:
+    from app.audit_logger import AuditLogger
 
 
 class ServiceNowAdapter(SubmissionAdapter):
@@ -24,7 +30,10 @@ class ServiceNowAdapter(SubmissionAdapter):
     """
 
     async def submit(
-        self, payload: dict, platform_config: dict
+        self,
+        payload: dict,
+        platform_config: dict,
+        audit: AuditLogger | None = None,
     ) -> SubmissionResult:
         """Creates a ServiceNow record with the aggregated intake payload.
 
@@ -88,7 +97,9 @@ class ServiceNowAdapter(SubmissionAdapter):
             )
 
     async def validate_connection(
-        self, platform_config: dict
+        self,
+        platform_config: dict,
+        audit: AuditLogger | None = None,
     ) -> bool:
         """Tests ServiceNow connectivity with a minimal API call.
 

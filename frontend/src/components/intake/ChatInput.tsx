@@ -74,7 +74,7 @@ export function ChatInput({
           onClick={handleSend}
           disabled={disabled || !text.trim()}
           aria-label="Send message"
-          className={`flex-shrink-0 rounded-lg p-2.5 transition-colors ${
+          className={`flex-shrink-0 rounded-lg p-2.5 transition-colors focus:outline-none focus:ring-2 focus:ring-[#CC0000] focus:ring-offset-2 ${
             disabled || !text.trim()
               ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
               : 'bg-[#CC0000] text-white hover:bg-[#A30000]'
@@ -83,7 +83,7 @@ export function ChatInput({
           <SendHorizontal size={20} />
         </button>
       </div>
-      <p className="text-xs text-gray-400 mt-1.5">
+      <p className="text-xs text-gray-500 mt-1.5">
         Press Enter to send, Shift+Enter for new line
       </p>
     </div>

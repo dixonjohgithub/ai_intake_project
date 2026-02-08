@@ -8,12 +8,18 @@ This is the primary platform adapter for MVP1. The adapter is registered
 in the adapter registry and used when a YAML config has platform.type: "jira".
 """
 
+from __future__ import annotations
+
 import logging
 import os
+from typing import TYPE_CHECKING
 
 from atlassian import Jira
 
 from app.adapters.base import SubmissionAdapter, SubmissionResult
+
+if TYPE_CHECKING:
+    from app.audit_logger import AuditLogger
 
 logger = logging.getLogger("app")
 
@@ -45,7 +51,10 @@ class JiraAdapter(SubmissionAdapter):
         )
 
     async def submit(
-        self, payload: dict, platform_config: dict
+        self,
+        payload: dict,
+        platform_config: dict,
+        audit: AuditLogger | None = None,
     ) -> SubmissionResult:
         """Creates a Jira issue with the aggregated intake payload.
 
@@ -53,11 +62,16 @@ class JiraAdapter(SubmissionAdapter):
         issue type) and the payload (all mapped question responses).
         Returns the created issue's key and browse URL.
 
+        When an AuditLogger is provided, logs platform_request before the
+        API call, platform_response after, and either platform_submission
+        (success) or platform_error (failure).
+
         Args:
             payload: Aggregated intake responses mapped to Jira field
                 names (e.g., {"description": "...", "priority": {"name": "High"}}).
             platform_config: Jira config with 'project_key', 'issue_type',
                 and 'base_url'.
+            audit: Optional AuditLogger for platform audit logging.
 
         Returns:
             SubmissionResult with success=True and the issue key/URL on
@@ -66,16 +80,42 @@ class JiraAdapter(SubmissionAdapter):
         try:
             jira = self._get_client(platform_config)
 
-            issue = jira.issue_create(
-                fields={
-                    "project": {"key": platform_config["project_key"]},
-                    "issuetype": {"name": platform_config["issue_type"]},
-                    **payload,
-                }
-            )
+            if audit:
+                audit.platform_request(
+                    "jira",
+                    "issue_create",
+                    {"project_key": platform_config.get("project_key")},
+                )
+
+            # Use the audit timer if available, otherwise just call directly
+            if audit:
+                with audit.timed() as timing:
+                    issue = jira.issue_create(
+                        fields={
+                            "project": {"key": platform_config["project_key"]},
+                            "issuetype": {"name": platform_config["issue_type"]},
+                            **payload,
+                        }
+                    )
+                latency_ms = timing["elapsed_ms"]
+            else:
+                issue = jira.issue_create(
+                    fields={
+                        "project": {"key": platform_config["project_key"]},
+                        "issuetype": {"name": platform_config["issue_type"]},
+                        **payload,
+                    }
+                )
+                latency_ms = 0.0
 
             ticket_id = issue["key"]
             ticket_url = f"{platform_config['base_url']}/browse/{ticket_id}"
+
+            if audit:
+                audit.platform_response(
+                    "jira", "issue_create", "success", latency_ms
+                )
+                audit.platform_submission("jira", ticket_id, ticket_url)
 
             return SubmissionResult(
                 success=True,
@@ -84,6 +124,9 @@ class JiraAdapter(SubmissionAdapter):
             )
 
         except Exception as exc:
+            if audit:
+                audit.platform_error("jira", "issue_create", str(exc))
+
             return SubmissionResult(
                 success=False,
                 ticket_id=None,
@@ -92,12 +135,15 @@ class JiraAdapter(SubmissionAdapter):
             )
 
     async def validate_connection(
-        self, platform_config: dict
+        self,
+        platform_config: dict,
+        audit: AuditLogger | None = None,
     ) -> bool:
         """Checks that Jira credentials are valid by calling the myself() endpoint.
 
         Args:
             platform_config: Jira config with 'base_url'.
+            audit: Optional AuditLogger for platform audit logging.
 
         Returns:
             True if the credentials are valid and Jira is reachable,
@@ -105,7 +151,24 @@ class JiraAdapter(SubmissionAdapter):
         """
         try:
             jira = self._get_client(platform_config)
-            jira.myself()
+
+            if audit:
+                audit.platform_request("jira", "validate_connection", None)
+
+            if audit:
+                with audit.timed() as timing:
+                    jira.myself()
+                audit.platform_response(
+                    "jira", "validate_connection", "success",
+                    timing["elapsed_ms"],
+                )
+            else:
+                jira.myself()
+
             return True
-        except Exception:
+        except Exception as exc:
+            if audit:
+                audit.platform_error(
+                    "jira", "validate_connection", str(exc)
+                )
             return False

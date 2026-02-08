@@ -108,6 +108,10 @@ class FileConfigService(ConfigService):
             if not filename.endswith(".yaml") and not filename.endswith(".yml"):
                 continue
 
+            # Skip template and internal files (prefixed with underscore)
+            if filename.startswith("_"):
+                continue
+
             config_id = os.path.splitext(filename)[0]
             filepath = os.path.join(self.config_dir, filename)
 

@@ -1,0 +1,181 @@
+# =============================================================================
+# Intake Configuration Template
+# =============================================================================
+#
+# Copy this file and rename it (without the underscore prefix) to create a
+# new intake configuration. Files starting with _ are ignored by the loader.
+#
+# Example: cp _template.yaml my_new_intake.yaml
+#
+# Required fields: product, platform, questions
+# Optional fields: description, icon, enabled, steps, field_aggregation
+#
+# After creating your config, restart the backend to load it. The config
+# service validates all files at startup — check the logs for errors.
+#
+# Full documentation: see INTAKE_GUIDE.md in this directory.
+# Working example: see product_feature_intake.yaml
+# =============================================================================
+
+
+# --- Basic Info ---------------------------------------------------------------
+# These fields control how the intake appears in the catalog.
+
+product: "Your Product Name"                    # Display name in the catalog
+description: "A brief description of this intake"  # Shown on the catalog card
+icon: "file-text"                               # Lucide icon name (see list below)
+enabled: false                                  # Set to true when ready for use
+
+# Available icons:
+#   sparkles, brain, chart-bar, cog, headphones, shield, database,
+#   cloud, code, users, file-check, zap, file-text, settings,
+#   inbox, mail, clipboard, bell, flag, tag
+
+
+# --- Platform -----------------------------------------------------------------
+# Where completed intakes are submitted. Choose one of:
+#
+#   "test"       — Simulates submission (no credentials needed, great for demos)
+#   "jira"       — Creates a Jira ticket (requires env vars)
+#   "servicenow" — Creates a ServiceNow record (not yet registered in MVP1)
+#   "webhook"    — POSTs to a URL (not yet registered in MVP1)
+#
+# For development and demos, use "test":
+#   platform:
+#     type: "test"
+#     config: {}
+#
+# For Jira (requires JIRA_USER_EMAIL and JIRA_API_TOKEN env vars):
+#   platform:
+#     type: "jira"
+#     config:
+#       project_key: "PROJ"                   # Your Jira project key
+#       issue_type: "Task"                    # Task, Story, Bug, etc.
+#       base_url: "https://your-org.atlassian.net"
+#
+# For ServiceNow (not yet registered — coming soon):
+#   platform:
+#     type: "servicenow"
+#     config:
+#       instance: "your-instance.service-now.com"
+#       table: "sc_request"
+#
+# For Webhook (not yet registered — coming soon):
+#   platform:
+#     type: "webhook"
+#     config:
+#       url: "https://your-endpoint.com/intake"
+
+platform:
+  type: "test"
+  config: {}
+
+
+# --- Steps (Optional) --------------------------------------------------------
+# Group questions into named phases for the UI step indicator.
+# If omitted, the frontend shows only a progress bar without step labels.
+# Each step lists the question_ids that belong to it.
+
+# steps:
+#   - id: "step_1"
+#     name: "Getting Started"
+#     description: "Context shown as a banner when this step begins."
+#     question_ids: ["q1", "q2"]
+#   - id: "step_2"
+#     name: "Details"
+#     question_ids: ["q3"]
+
+
+# --- Questions ----------------------------------------------------------------
+# Each question needs: id, text, type, required, platform_field, criteria
+#
+# Types:
+#   "text"         — Free-form text input
+#   "dropdown"     — Single selection from a list (requires options)
+#   "multi-select" — Multiple selection from a list (requires options)
+#
+# Validation rules:
+#   - dropdown and multi-select MUST have a non-empty options list
+#   - required questions MUST NOT have skip_default
+#   - optional questions CAN have skip_default (string or omitted for null)
+
+questions:
+
+  # --- Text question (required) -----------------------------------------------
+  - id: "q1"
+    text: "Describe what you need."
+    type: "text"
+    required: true
+    platform_field: "description"               # Maps to this field on the platform
+    criteria:
+      guideline: "Describe what a good answer looks like for the validation agent."
+      min_length: 20                            # Optional: minimum character count
+      # format: "date_range"                    # Optional: expected format hint
+      # must_include_keywords:                  # Optional: keywords to check for
+      #   - "impact"
+      #   - "users"
+
+  # --- Dropdown question (required) -------------------------------------------
+  # - id: "q2"
+  #   text: "Select a category."
+  #   type: "dropdown"
+  #   required: true
+  #   platform_field: "category"
+  #   criteria:
+  #     guideline: "Choose the most relevant category."
+  #   options:
+  #     - label: "Option A"                     # Display text
+  #       value: "option_a"                     # Stored value
+  #     - label: "Option B"
+  #       value: "option_b"
+
+  # --- Multi-select question (required) ---------------------------------------
+  # - id: "q3"
+  #   text: "Select all that apply (up to 3)."
+  #   type: "multi-select"
+  #   required: true
+  #   platform_field: "tags"
+  #   criteria:
+  #     guideline: "Select the relevant tags."
+  #     max_selections: 3                       # Optional: limit number of selections
+  #   options:
+  #     - label: "Tag A"
+  #       value: "tag_a"
+  #     - label: "Tag B"
+  #       value: "tag_b"
+  #     - label: "Tag C"
+  #       value: "tag_c"
+
+  # --- Optional question with skip_default ------------------------------------
+  # When the user skips this question, skip_default is used as the answer value.
+  # - id: "q4"
+  #   text: "Any additional notes?"
+  #   type: "text"
+  #   required: false
+  #   platform_field: "notes"
+  #   skip_default: "None specified"            # Value used when user skips
+  #   criteria:
+  #     guideline: "Optional additional context."
+
+  # --- Optional question without skip_default ---------------------------------
+  # When skip_default is omitted (null), the field is dropped from submission.
+  # - id: "q5"
+  #   text: "Documentation links?"
+  #   type: "text"
+  #   required: false
+  #   platform_field: "docs"
+  #   criteria:
+  #     guideline: "Provide URLs if available."
+
+
+# --- Field Aggregation (Optional) --------------------------------------------
+# When multiple questions map to the same platform_field, this controls how
+# their answers are combined into a single field value.
+#
+# The template uses {question_id} placeholders replaced with actual answers.
+# The separator is used as a fallback when no template is provided.
+#
+# field_aggregation:
+#   description:                                # The platform_field name
+#     separator: "\n\n---\n\n"
+#     template: "## Section 1\n{q1}\n\n## Section 2\n{q2}"

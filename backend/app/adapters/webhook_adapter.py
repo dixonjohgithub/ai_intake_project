@@ -7,9 +7,16 @@ Not registered in ADAPTER_REGISTRY for MVP1. Register when webhook
 integration is needed by uncommenting the entry in registry.py.
 """
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 import httpx
 
 from app.adapters.base import SubmissionAdapter, SubmissionResult
+
+if TYPE_CHECKING:
+    from app.audit_logger import AuditLogger
 
 
 class WebhookAdapter(SubmissionAdapter):
@@ -21,7 +28,10 @@ class WebhookAdapter(SubmissionAdapter):
     """
 
     async def submit(
-        self, payload: dict, platform_config: dict
+        self,
+        payload: dict,
+        platform_config: dict,
+        audit: AuditLogger | None = None,
     ) -> SubmissionResult:
         """Posts the intake payload to the configured webhook URL.
 
@@ -69,7 +79,9 @@ class WebhookAdapter(SubmissionAdapter):
             )
 
     async def validate_connection(
-        self, platform_config: dict
+        self,
+        platform_config: dict,
+        audit: AuditLogger | None = None,
     ) -> bool:
         """Always returns True — generic webhooks have no standard health check.
 

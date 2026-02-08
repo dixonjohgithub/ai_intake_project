@@ -10,10 +10,16 @@ Set platform.type to "test" in the YAML config to use this adapter.
 Switch to "jira" when real Jira credentials are available.
 """
 
+from __future__ import annotations
+
 import logging
 import time
+from typing import TYPE_CHECKING
 
 from app.adapters.base import SubmissionAdapter, SubmissionResult
+
+if TYPE_CHECKING:
+    from app.audit_logger import AuditLogger
 
 logger = logging.getLogger("app")
 
@@ -27,7 +33,10 @@ class TestAdapter(SubmissionAdapter):
     """
 
     async def submit(
-        self, payload: dict, platform_config: dict
+        self,
+        payload: dict,
+        platform_config: dict,
+        audit: AuditLogger | None = None,
     ) -> SubmissionResult:
         """Generates a fake ticket and logs the intake payload.
 
@@ -72,7 +81,9 @@ class TestAdapter(SubmissionAdapter):
         )
 
     async def validate_connection(
-        self, platform_config: dict
+        self,
+        platform_config: dict,
+        audit: AuditLogger | None = None,
     ) -> bool:
         """Always returns True — the test adapter has no external dependencies.
 

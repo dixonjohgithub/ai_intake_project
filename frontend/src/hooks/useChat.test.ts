@@ -237,20 +237,39 @@ describe('useChat', () => {
     expect(useChatStore.getState().isStreaming).toBe(false);
   });
 
-  it('sets error when fetch fails', async () => {
-    vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new Error('Network error'));
+  it('sets error when fetch fails after retries', async () => {
+    vi.useFakeTimers();
+
+    // Mock fetch to reject on every call — simulates persistent network failure
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Network error'));
 
     const { result } = renderHook(() => useChat('s1', 'u1'));
 
+    // Start sendMessage (non-blocking — it will await retry delays)
+    let sendPromise: Promise<void>;
     await act(async () => {
-      await result.current.sendMessage('Hello');
+      sendPromise = result.current.sendMessage('Hello');
+    });
+
+    // Advance through all three retry delays (1s + 2s + 4s)
+    for (const delayMs of [1000, 2000, 4000]) {
+      await act(async () => {
+        vi.advanceTimersByTime(delayMs);
+      });
+    }
+
+    await act(async () => {
+      await sendPromise;
     });
 
     expect(useChatStore.getState().error).toBe('Network error');
     expect(useChatStore.getState().isStreaming).toBe(false);
+
+    vi.useRealTimers();
   });
 
-  it('sets error when response is not ok', async () => {
+  it('sets error when response is not ok without retrying', async () => {
+    // HTTP errors (4xx/5xx) break out of the retry loop immediately
     vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
       new Response(null, { status: 500, statusText: 'Internal Server Error' })
     );

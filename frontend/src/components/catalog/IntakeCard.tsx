@@ -74,7 +74,7 @@ export function IntakeCard({
       aria-label={enabled ? product : `${product} — Coming Soon`}
       onClick={handleClick}
       onKeyDown={handleKeyDown}
-      className={`relative flex flex-col bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden ${enabledStyles}`}
+      className={`relative flex flex-col bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden focus:outline-none focus:ring-2 focus:ring-[#CC0000] focus:ring-offset-2 ${enabledStyles}`}
     >
       {/* Coming Soon badge for disabled cards */}
       {!enabled && (
@@ -102,7 +102,7 @@ export function IntakeCard({
         </p>
 
         {questionCount > 0 && (
-          <span className="inline-block text-xs text-gray-400 bg-gray-50 px-2 py-1 rounded">
+          <span className="inline-block text-xs text-gray-500 bg-gray-50 px-2 py-1 rounded">
             {questionCount} questions
           </span>
         )}

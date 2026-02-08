@@ -26,6 +26,10 @@ interface ChatState {
   currentStep: StepInfo | null;
   toolCallName: string | null;
   error: string | null;
+  /** Whether the current error can be retried by re-sending the last message. */
+  errorRetryable: boolean;
+  /** The last user message text, used for retrying after a retryable error. */
+  lastUserMessage: string | null;
 }
 
 /** Shape of the chat store actions. */
@@ -38,7 +42,7 @@ interface ChatActions {
   setCurrentStep: (step: StepInfo) => void;
   setSubmissionResult: (result: SSESubmissionResultEvent) => void;
   setToolCallName: (name: string | null) => void;
-  setError: (error: string | null) => void;
+  setError: (error: string | null, retryable?: boolean) => void;
   setStreaming: (isStreaming: boolean) => void;
   reset: () => void;
 }
@@ -53,6 +57,8 @@ const initialState: ChatState = {
   currentStep: null,
   toolCallName: null,
   error: null,
+  errorRetryable: false,
+  lastUserMessage: null,
 };
 
 /**
@@ -82,7 +88,7 @@ export const useChatStore = create<ChatState & ChatActions>()((set) => ({
   ...initialState,
 
   /**
-   * Adds a user message to the conversation.
+   * Adds a user message to the conversation and tracks it for potential retry.
    *
    * @param content - The user's message text.
    */
@@ -92,6 +98,7 @@ export const useChatStore = create<ChatState & ChatActions>()((set) => ({
         ...state.messages,
         { role: 'user' as const, content, timestamp: createTimestamp() },
       ],
+      lastUserMessage: content,
     })),
 
   /**
@@ -205,8 +212,10 @@ export const useChatStore = create<ChatState & ChatActions>()((set) => ({
    * Sets or clears the error state.
    *
    * @param error - The error message string, or null to clear.
+   * @param retryable - Whether the error can be resolved by retrying. Defaults to false.
    */
-  setError: (error: string | null) => set({ error }),
+  setError: (error: string | null, retryable = false) =>
+    set({ error, errorRetryable: error ? retryable : false }),
 
   /**
    * Sets the streaming state flag.
