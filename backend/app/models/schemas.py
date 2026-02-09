@@ -271,25 +271,47 @@ class UIControlOption(BaseModel):
     value: str
 
 
-class UIControlEvent(BaseModel):
-    """SSE event signaling that the current question needs a special UI control.
+class ReviewAnswerItem(BaseModel):
+    """A single question-answer pair included in review_actions events.
 
-    Emitted when the backend encounters a dropdown or multi-select question.
-    The frontend renders the appropriate selection component inline in the
-    chat. When the user makes a selection, the value is sent as a regular
-    chat message.
+    Used by the frontend to build the JSON export when the user clicks
+    the Save button during the review phase.
+
+    Attributes:
+        question_id: The question's unique ID (e.g., "q1").
+        question_text: The full question text as shown to the user.
+        response: The user's answer text, or "Skipped"/"Not answered".
+        skipped: Whether the question was skipped.
+    """
+
+    question_id: str
+    question_text: str
+    response: str
+    skipped: bool
+
+
+class UIControlEvent(BaseModel):
+    """SSE event signaling that a special UI control should render.
+
+    Emitted when the backend encounters a dropdown or multi-select question,
+    or when the intake enters the review phase (review_actions). The frontend
+    renders the appropriate component inline in the chat.
 
     Attributes:
         type: Always "ui_control" for this event type.
         control: The type of UI control to render.
         options: List of selectable options with labels and values.
         required: Whether the user must make a selection.
+        answers: Question-answer pairs (only for review_actions).
+        product: Product name for the download filename (only for review_actions).
     """
 
     type: Literal["ui_control"] = "ui_control"
-    control: Literal["dropdown", "multi-select"]
+    control: Literal["dropdown", "multi-select", "review_actions"]
     options: list[UIControlOption]
     required: bool
+    answers: list[ReviewAnswerItem] | None = None
+    product: str | None = None
 
 
 class ProgressEvent(BaseModel):

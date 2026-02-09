@@ -15,7 +15,7 @@ describe('ChatInput', () => {
     render(<ChatInput onSend={vi.fn()} disabled={false} />);
 
     expect(
-      screen.getByPlaceholderText('Type your response here...')
+      screen.getByPlaceholderText('Type your response...')
     ).toBeInTheDocument();
   });
 

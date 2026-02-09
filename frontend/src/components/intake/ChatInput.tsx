@@ -8,6 +8,9 @@ import { SendHorizontal } from 'lucide-react';
  * Includes a send button on the right side and a hint below the input.
  * Auto-focuses on mount so the user can start typing immediately.
  *
+ * Styled as a clean floating input matching the ChatGPT/Claude.ai pattern —
+ * rounded container with subtle border, centered within the parent column.
+ *
  * @param props.onSend - Callback invoked with the trimmed message text when the user sends.
  * @param props.disabled - When true, the input and send button are non-interactive.
  * @returns The chat input component.
@@ -55,7 +58,7 @@ export function ChatInput({
   }
 
   return (
-    <div className="border-t border-gray-200 bg-white p-4">
+    <div className="px-4 py-3">
       <div className="flex items-end gap-2">
         <textarea
           ref={textareaRef}
@@ -63,10 +66,10 @@ export function ChatInput({
           onChange={(e) => setText(e.target.value)}
           onKeyDown={handleKeyDown}
           disabled={disabled}
-          placeholder="Type your response here..."
+          placeholder="Type your response..."
           aria-label="Chat message input"
           rows={2}
-          className={`flex-1 resize-none rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#CC0000] focus:border-transparent ${
+          className={`flex-1 resize-none rounded-xl border border-gray-200 px-4 py-3 text-base focus:outline-none focus:border-[#CC0000] focus:shadow-[0_0_0_3px_rgba(204,0,0,0.1)] transition-shadow ${
             disabled ? 'bg-gray-100 text-gray-400 cursor-not-allowed' : 'bg-white'
           }`}
         />
@@ -74,7 +77,7 @@ export function ChatInput({
           onClick={handleSend}
           disabled={disabled || !text.trim()}
           aria-label="Send message"
-          className={`flex-shrink-0 rounded-lg p-2.5 transition-colors focus:outline-none focus:ring-2 focus:ring-[#CC0000] focus:ring-offset-2 ${
+          className={`flex-shrink-0 rounded-xl p-2.5 transition-colors focus:outline-none focus:ring-2 focus:ring-[#CC0000] focus:ring-offset-2 ${
             disabled || !text.trim()
               ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
               : 'bg-[#CC0000] text-white hover:bg-[#A30000]'
@@ -83,7 +86,7 @@ export function ChatInput({
           <SendHorizontal size={20} />
         </button>
       </div>
-      <p className="text-xs text-gray-500 mt-1.5">
+      <p className="text-xs text-gray-400 mt-1.5 text-center">
         Press Enter to send, Shift+Enter for new line
       </p>
     </div>

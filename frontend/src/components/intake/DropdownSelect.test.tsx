@@ -27,7 +27,7 @@ describe('DropdownSelect', () => {
     expect(screen.getByText('Option C')).toBeInTheDocument();
   });
 
-  it('calls onSelect with the clicked option value', async () => {
+  it('calls onSelect with the clicked option label', async () => {
     const onSelect = vi.fn();
     const user = userEvent.setup();
     render(
@@ -36,7 +36,7 @@ describe('DropdownSelect', () => {
 
     await user.click(screen.getByText('Option B'));
 
-    expect(onSelect).toHaveBeenCalledWith('b');
+    expect(onSelect).toHaveBeenCalledWith('Option B');
   });
 
   it('highlights the selected pill with aria-pressed', async () => {
@@ -75,7 +75,7 @@ describe('DropdownSelect', () => {
     await user.click(screen.getByText('Option B'));
 
     expect(onSelect).toHaveBeenCalledTimes(1);
-    expect(onSelect).toHaveBeenCalledWith('a');
+    expect(onSelect).toHaveBeenCalledWith('Option A');
   });
 
   it('does not call onSelect when disabled', async () => {

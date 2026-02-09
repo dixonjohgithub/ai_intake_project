@@ -1,29 +1,47 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { createBrowserRouter, RouterProvider, Outlet } from 'react-router-dom';
 import { PageLayout } from './components/layout/PageLayout';
 import { CatalogPage } from './pages/CatalogPage';
 import { IntakePage } from './pages/IntakePage';
 
 /**
- * Root application component that sets up client-side routing.
+ * Layout wrapper that provides consistent header and footer across all pages.
+ * Used as the root route element so child routes render inside PageLayout.
  *
- * Wraps all routes in PageLayout to provide a consistent header and
- * footer across every page. Defines two routes:
+ * @returns The layout with an Outlet for child route content.
+ */
+function RootLayout() {
+  return (
+    <PageLayout>
+      <Outlet />
+    </PageLayout>
+  );
+}
+
+/**
+ * Application router using the data router API (createBrowserRouter).
+ *
+ * The data router is required for useBlocker (navigation guards) in
+ * IntakePage. Defines two routes:
  * - "/" renders the intake catalog landing page
  * - "/intake/:sessionId" renders the conversational intake page
+ */
+const router = createBrowserRouter([
+  {
+    element: <RootLayout />,
+    children: [
+      { path: '/', element: <CatalogPage /> },
+      { path: '/intake/:sessionId', element: <IntakePage /> },
+    ],
+  },
+]);
+
+/**
+ * Root application component.
  *
- * @returns The root app component with routing and layout configured.
+ * @returns The app with data router and layout configured.
  */
 function App() {
-  return (
-    <BrowserRouter>
-      <PageLayout>
-        <Routes>
-          <Route path="/" element={<CatalogPage />} />
-          <Route path="/intake/:sessionId" element={<IntakePage />} />
-        </Routes>
-      </PageLayout>
-    </BrowserRouter>
-  );
+  return <RouterProvider router={router} />;
 }
 
 export default App;

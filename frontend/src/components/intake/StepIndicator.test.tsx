@@ -30,26 +30,32 @@ describe('StepIndicator', () => {
       <StepIndicator steps={mockSteps} currentStepIndex={1} />
     );
 
-    // Completed step has a green rounded circle (not the connecting line)
-    const greenCircles = container.querySelectorAll('.bg-green-500.rounded-full');
-    expect(greenCircles).toHaveLength(1);
+    // Completed step has a filled red circle with checkmark
+    const redFilledCircles = container.querySelectorAll('.bg-\\[\\#CC0000\\].rounded-full');
+    expect(redFilledCircles).toHaveLength(1);
   });
 
-  it('renders brand red circle for the active step', () => {
+  it('renders brand red border for the active step', () => {
     const { container } = render(
       <StepIndicator steps={mockSteps} currentStepIndex={1} />
     );
 
-    const redCircles = container.querySelectorAll('.bg-\\[\\#CC0000\\]');
-    expect(redCircles).toHaveLength(1);
+    // Active step uses white bg with red border and scale
+    const activeCircles = container.querySelectorAll('.bg-white.border-2.border-\\[\\#CC0000\\]');
+    expect(activeCircles).toHaveLength(1);
+
+    // Active step displays the step number, not a checkmark
+    const activeStepText = screen.getByText('2');
+    expect(activeStepText).toBeInTheDocument();
   });
 
-  it('renders gray circle for upcoming steps', () => {
+  it('renders light gray circle for upcoming steps', () => {
     const { container } = render(
       <StepIndicator steps={mockSteps} currentStepIndex={1} />
     );
 
-    const grayCircles = container.querySelectorAll('.bg-gray-200');
+    // Pending steps use light gray background
+    const grayCircles = container.querySelectorAll('.bg-\\[\\#f5f5f5\\]');
     expect(grayCircles).toHaveLength(1);
   });
 

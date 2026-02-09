@@ -43,12 +43,17 @@ def store_answer(
     if "answers" not in state:
         state["answers"] = {}
 
-    state["answers"][question_id] = {
+    answers = state["answers"]
+    answers[question_id] = {
         "response": response,
         "validated": validated,
         "skipped": False,
         "attempts": state.get("current_question_attempts", 0),
     }
+    # Re-assign the top-level key so ADK's State class captures the
+    # nested mutation in its _delta dict. Without this, append_event
+    # won't propagate answer changes to the storage session.
+    state["answers"] = answers
 
     return {
         "status": "answer_stored",

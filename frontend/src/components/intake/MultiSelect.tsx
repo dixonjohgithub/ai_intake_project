@@ -56,12 +56,17 @@ export function MultiSelect({
 
   /**
    * Submits the current selection and locks the control.
+   * Sends labels (display text) as the chat message, not the values.
    */
   function handleSubmit() {
     if (disabled || isLocked || selectedValues.size === 0) return;
 
     setIsSubmitted(true);
-    onSubmit(Array.from(selectedValues));
+    // Map selected values back to their labels for the chat message
+    const selectedLabels = options
+      .filter((opt) => selectedValues.has(opt.value))
+      .map((opt) => opt.label);
+    onSubmit(selectedLabels);
   }
 
   return (

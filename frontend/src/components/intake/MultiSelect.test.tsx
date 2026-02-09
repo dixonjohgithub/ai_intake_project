@@ -62,7 +62,7 @@ describe('MultiSelect', () => {
     expect(screen.getByText('Green')).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('calls onSubmit with selected values when submit is clicked', async () => {
+  it('calls onSubmit with selected labels when submit is clicked', async () => {
     const onSubmit = vi.fn();
     const user = userEvent.setup();
     render(
@@ -74,7 +74,7 @@ describe('MultiSelect', () => {
     await user.click(screen.getByText('Submit Selection'));
 
     expect(onSubmit).toHaveBeenCalledWith(
-      expect.arrayContaining(['red', 'blue'])
+      expect.arrayContaining(['Red', 'Blue'])
     );
     expect(onSubmit.mock.calls[0][0]).toHaveLength(2);
   });

@@ -31,7 +31,7 @@ export function ProgressBar({
     totalQuestions > 0 ? Math.round((questionsAnswered / totalQuestions) * 100) : 0;
 
   return (
-    <div className="px-4 py-3 bg-white border-b border-gray-200">
+    <div className="px-4 py-3 bg-[#f5f5f5] border-b border-gray-200">
       <div className="flex justify-between items-center mb-1.5">
         <span className="text-xs font-medium text-gray-600">
           Step {currentStep} of {totalSteps}

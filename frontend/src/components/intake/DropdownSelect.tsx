@@ -36,14 +36,15 @@ export function DropdownSelect({
 
   /**
    * Handles a pill click — sets the selection and notifies the parent.
+   * Sends the label (display text) as the chat message, not the value.
    *
-   * @param value - The value of the clicked option.
+   * @param option - The clicked option with label and value.
    */
-  function handleSelect(value: string) {
+  function handleSelect(option: DropdownOption) {
     if (disabled || isLocked) return;
 
-    setSelectedValue(value);
-    onSelect(value);
+    setSelectedValue(option.value);
+    onSelect(option.label);
   }
 
   return (
@@ -67,7 +68,7 @@ export function DropdownSelect({
         return (
           <button
             key={option.value}
-            onClick={() => handleSelect(option.value)}
+            onClick={() => handleSelect(option)}
             disabled={disabled || isLocked}
             aria-pressed={isSelected}
             className={`px-4 py-1.5 rounded-full border text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-[#CC0000] focus:ring-offset-1 ${pillStyles} ${

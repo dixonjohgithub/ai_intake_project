@@ -78,11 +78,12 @@ describe('useChat', () => {
       await result.current.sendMessage('Hello');
     });
 
-    expect(fetchSpy).toHaveBeenCalledWith('/api/chat/session-abc', {
+    expect(fetchSpy).toHaveBeenCalledWith('/api/chat/session-abc', expect.objectContaining({
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ user_id: 'user-42', message: 'Hello' }),
-    });
+      signal: expect.any(AbortSignal),
+    }));
   });
 
   it('handles message events and creates an assistant message', async () => {
@@ -122,7 +123,9 @@ describe('useChat', () => {
     const { progress } = useChatStore.getState();
     expect(progress.answered).toBe(1);
     expect(progress.total).toBe(8);
-    expect(progress.currentStepIndex).toBe(1);
+    // Progress events preserve the existing step index — step changes
+    // are driven by step_change events, not question index
+    expect(progress.currentStepIndex).toBe(0);
   });
 
   it('handles step_change events', async () => {
@@ -138,11 +141,13 @@ describe('useChat', () => {
       await result.current.sendMessage('Next');
     });
 
-    const { currentStep } = useChatStore.getState();
+    const { currentStep, progress } = useChatStore.getState();
     expect(currentStep).toEqual({
       id: 'tech_details',
       name: 'Technical Details',
     });
+    // step_change events update the step index in progress
+    expect(progress.currentStepIndex).toBe(1);
   });
 
   it('handles ui_control events', async () => {

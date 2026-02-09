@@ -30,6 +30,10 @@ describe('ChatWindow', () => {
         messages={mockMessages}
         isStreaming={false}
         onSend={vi.fn()}
+        submissionResult={null}
+        error={null}
+        errorRetryable={false}
+        onRetry={vi.fn()}
       />
     );
 
@@ -41,30 +45,21 @@ describe('ChatWindow', () => {
     ).toBeInTheDocument();
   });
 
-  it('renders role labels for messages', () => {
-    render(
-      <ChatWindow
-        messages={mockMessages}
-        isStreaming={false}
-        onSend={vi.fn()}
-      />
-    );
-
-    expect(screen.getByText('AI ASSISTANT')).toBeInTheDocument();
-    expect(screen.getByText('USER')).toBeInTheDocument();
-  });
-
   it('shows typing indicator when streaming', () => {
     render(
       <ChatWindow
         messages={mockMessages}
         isStreaming={true}
         onSend={vi.fn()}
+        submissionResult={null}
+        error={null}
+        errorRetryable={false}
+        onRetry={vi.fn()}
       />
     );
 
     expect(
-      screen.getByText('AI assistant is typing')
+      screen.getByText('CT Intake Assistant is thinking')
     ).toBeInTheDocument();
   });
 
@@ -74,11 +69,15 @@ describe('ChatWindow', () => {
         messages={mockMessages}
         isStreaming={false}
         onSend={vi.fn()}
+        submissionResult={null}
+        error={null}
+        errorRetryable={false}
+        onRetry={vi.fn()}
       />
     );
 
     expect(
-      screen.queryByText('AI assistant is typing')
+      screen.queryByText('CT Intake Assistant is thinking')
     ).not.toBeInTheDocument();
   });
 
@@ -88,6 +87,10 @@ describe('ChatWindow', () => {
         messages={mockMessages}
         isStreaming={false}
         onSend={vi.fn()}
+        submissionResult={null}
+        error={null}
+        errorRetryable={false}
+        onRetry={vi.fn()}
       />
     );
 
@@ -101,11 +104,15 @@ describe('ChatWindow', () => {
         messages={mockMessages}
         isStreaming={false}
         onSend={vi.fn()}
+        submissionResult={null}
+        error={null}
+        errorRetryable={false}
+        onRetry={vi.fn()}
       />
     );
 
     expect(
-      screen.getByPlaceholderText('Type your response here...')
+      screen.getByPlaceholderText('Type your response...')
     ).toBeInTheDocument();
   });
 
@@ -115,6 +122,10 @@ describe('ChatWindow', () => {
         messages={mockMessages}
         isStreaming={true}
         onSend={vi.fn()}
+        submissionResult={null}
+        error={null}
+        errorRetryable={false}
+        onRetry={vi.fn()}
       />
     );
 
@@ -128,13 +139,14 @@ describe('ChatWindow', () => {
         messages={[]}
         isStreaming={false}
         onSend={vi.fn()}
+        submissionResult={null}
+        error={null}
+        errorRetryable={false}
+        onRetry={vi.fn()}
       />
     );
 
     const log = screen.getByRole('log');
     expect(log).toBeInTheDocument();
-    // No message bubbles rendered
-    expect(screen.queryByText('AI ASSISTANT')).not.toBeInTheDocument();
-    expect(screen.queryByText('USER')).not.toBeInTheDocument();
   });
 });

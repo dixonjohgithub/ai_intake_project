@@ -78,9 +78,7 @@ questions:
         affected, what the current experience looks like, and the measurable
         impact. A strong answer explains the 'why' behind the request.
       min_length: 50
-      must_include_keywords:
-        - "impact"
-        - "users"
+
 
   - id: "q2"
     text: >-

@@ -27,7 +27,7 @@ describe('Sidebar', () => {
 
     expect(
       screen.getByText(
-        'Our AI assistant is here to guide you through each step.'
+        'Our CT Intake Assistant is here to guide you through each step.'
       )
     ).toBeInTheDocument();
   });

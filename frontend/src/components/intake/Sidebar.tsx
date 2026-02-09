@@ -35,7 +35,7 @@ export function Sidebar({
       <div className="mt-6">
         <h3 className="text-sm font-bold text-gray-800 mb-2">Need Help?</h3>
         <p className="text-xs text-gray-500 mb-3">
-          Our AI assistant is here to guide you through each step.
+          Our CT Intake Assistant is here to guide you through each step.
         </p>
         <ul className="space-y-2">
           {HELP_TIPS.map((tip, index) => (

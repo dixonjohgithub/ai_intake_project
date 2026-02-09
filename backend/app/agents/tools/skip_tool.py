@@ -43,12 +43,17 @@ def skip_question(state: dict) -> dict:
     if "answers" not in state:
         state["answers"] = {}
 
-    state["answers"][question["id"]] = {
+    answers = state["answers"]
+    answers[question["id"]] = {
         "response": question.get("skip_default"),
         "validated": True,
         "skipped": True,
         "attempts": 0,
     }
+    # Re-assign the top-level key so ADK's State class captures the
+    # nested mutation in its _delta dict. Without this, append_event
+    # won't propagate answer changes to the storage session.
+    state["answers"] = answers
 
     # Advance to the next question and reset tracking fields
     state["current_question_index"] = idx + 1

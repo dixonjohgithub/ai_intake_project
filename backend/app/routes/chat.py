@@ -18,6 +18,7 @@ Event Types:
     error            — Error during processing
 """
 
+import asyncio
 import json
 import logging
 import os
@@ -27,6 +28,10 @@ from collections.abc import AsyncGenerator
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import StreamingResponse
 
+from google.genai import types as genai_types
+
+from app.audit_logger import AuditLogger as CallbackAuditLogger
+from app.audit_logger import current_audit_logger
 from app.models.schemas import ChatRequest
 from app.services.audit_logger import AuditLogger
 
@@ -158,6 +163,7 @@ async def chat(
             session_service=session_service,
             trace_id=trace_id,
             audit=audit,
+            runner=request.app.state.runner,
         )
 
     return StreamingResponse(
@@ -253,13 +259,22 @@ async def _emit_state_change_events(
     new_index = state.get("current_question_index", 0)
     old_index = pre_snapshot["question_index"]
 
-    # Progress event — emit if the question index advanced
-    if new_index != old_index:
-        answered_count = sum(
-            1 for a in answers.values()
-            if isinstance(a, dict) and (a.get("validated") or a.get("skipped"))
-        )
+    answered_count = sum(
+        1 for a in answers.values()
+        if isinstance(a, dict) and (a.get("validated") or a.get("skipped"))
+    )
 
+    # If the agent advanced the question index without storing a validated
+    # answer (e.g., the LLM skipped calling store_answer_tool), count the
+    # index advancement as implicit progress so the UI stays in sync.
+    if new_index > old_index and answered_count < new_index:
+        answered_count = new_index
+
+    old_answered = pre_snapshot.get("answers_count", 0)
+    progress_changed = (new_index != old_index) or (answered_count != old_answered)
+
+    # Progress event — emit if the question index or answer count changed
+    if progress_changed:
         yield _format_sse({
             "type": "progress",
             "current_question_index": new_index,
@@ -312,6 +327,41 @@ async def _emit_state_change_events(
                 ],
                 "required": next_question.get("required", False),
             })
+
+    # Review actions event — emit when transitioning into the review phase
+    # (all questions answered). Includes the full Q&A data so the frontend
+    # can offer a "Save as JSON" download without a separate API call.
+    if new_index >= total_questions and old_index < total_questions:
+        review_answers = []
+        for question in questions:
+            q_id = question.get("id", "")
+            q_text = question.get("text", "")
+            answer = answers.get(q_id, {})
+            response_val = answer.get("response")
+            skipped = answer.get("skipped", False)
+
+            if skipped and response_val is None:
+                display = "Skipped"
+            elif response_val is not None:
+                display = str(response_val)
+            else:
+                display = "Not answered"
+
+            review_answers.append({
+                "question_id": q_id,
+                "question_text": q_text,
+                "response": display,
+                "skipped": skipped,
+            })
+
+        yield _format_sse({
+            "type": "ui_control",
+            "control": "review_actions",
+            "options": [],
+            "required": False,
+            "answers": review_answers,
+            "product": config.get("product", "Intake"),
+        })
 
     # Submission result event — emit if a ticket was created
     new_ticket_id = state.get("ticket_id")
@@ -500,15 +550,19 @@ async def _agent_event_stream(
     session_service: object,
     trace_id: str,
     audit: AuditLogger | None = None,
+    runner: object | None = None,
 ) -> AsyncGenerator[str, None]:
     """Streams SSE events from the ADK agent runner.
 
     Sends the user message through the ADK Runner, processes agent events,
     and emits SSE events for the frontend. After the agent completes,
-    detects state changes and emits metadata events.
+    detects state changes and emits progress, step_change, ui_control,
+    and submission_result events.
 
-    This function will be fully implemented when the ADK agent pipeline
-    is wired in. For now, it falls back to the mock agent with a warning.
+    The logging callbacks attached to the agent tree are activated by
+    setting the ``current_audit_logger`` context variable before running.
+    This enables automatic logging of all LLM calls and tool invocations
+    without threading the audit logger through every agent.
 
     Args:
         session_id: The session identifier.
@@ -517,37 +571,240 @@ async def _agent_event_stream(
         session_service: The InMemorySessionService instance.
         trace_id: Trace ID for log correlation.
         audit: Optional AuditLogger for structured audit logging.
+        runner: The ADK Runner instance from app.state.
 
     Yields:
         SSE-formatted event strings.
     """
-    # TODO(integration): Wire in the ADK Runner when the agent pipeline is ready.
-    # The flow will be:
-    # 1. Create types.Content from the message
-    # 2. Capture pre-state snapshot
-    # 3. Iterate runner.run_async() events:
-    #    - is_final_response() → emit message event with text
-    #    - get_function_calls() → emit tool_call events
-    # 4. After stream completes, emit state change events
-    # 5. Emit [DONE]
+    if runner is None:
+        logger.error(
+            "",
+            extra={
+                "event_data": {
+                    "event": "chat.runner_missing",
+                    "session_id": session_id,
+                    "trace_id": trace_id,
+                }
+            },
+        )
+        yield _format_sse({
+            "type": "error",
+            "message": "Agent runner not initialized. Check server startup logs.",
+            "retryable": False,
+        })
+        yield "data: [DONE]\n\n"
+        return
 
-    logger.warning(
-        "",
-        extra={
-            "event_data": {
-                "event": "chat.agent_not_configured",
-                "session_id": session_id,
-                "trace_id": trace_id,
-                "message": "ADK agent runner not yet configured. "
-                "Set USE_MOCK_AGENT=true to use the mock agent.",
-            }
-        },
+    # Set the callback audit logger so ADK logging callbacks can emit
+    # structured events for this request's LLM calls and tool invocations
+    callback_audit = CallbackAuditLogger(
+        trace_id=trace_id,
+        session_id=session_id,
     )
+    token = current_audit_logger.set(callback_audit)
 
-    yield _format_sse({
-        "type": "error",
-        "message": "The agent pipeline is not yet configured. "
-        "Set USE_MOCK_AGENT=true in your .env file to use the development mock.",
-        "retryable": False,
-    })
+    # Maximum number of silent retries for transient 429/RESOURCE_EXHAUSTED
+    # errors from the Gemini API. Uses exponential backoff (1s, 2s, 4s).
+    max_retries = 3
+
+    try:
+        # Access internal storage directly — get_session returns a merged copy
+        internal = session_service.sessions[APP_NAME][user_id][session_id]
+        state = internal.state
+        config = state.get("config", {})
+
+        pre_snapshot = _take_state_snapshot(state)
+
+        # Wrap the user message in ADK's Content format
+        user_content = genai_types.Content(
+            role="user",
+            parts=[genai_types.Part(text=message)],
+        )
+
+        # Retry loop — silently retries on 429/RESOURCE_EXHAUSTED errors
+        # so the user doesn't see transient rate-limit errors from the LLM
+        agent_succeeded = False
+        for attempt in range(max_retries):
+            try:
+                async for event in runner.run_async(
+                    user_id=user_id,
+                    session_id=session_id,
+                    new_message=user_content,
+                ):
+                    # Agent error — check if it's a retryable 429
+                    if event.error_code or event.error_message:
+                        error_msg = (
+                            event.error_message
+                            or f"Agent error: {event.error_code}"
+                        )
+                        if _is_rate_limit_error(error_msg):
+                            raise _RateLimitError(error_msg)
+                        yield _format_sse({
+                            "type": "error",
+                            "message": error_msg,
+                            "retryable": True,
+                        })
+                        continue
+
+                    # Function calls — emit tool_call events for frontend
+                    function_calls = event.get_function_calls()
+                    if function_calls:
+                        for fc in function_calls:
+                            tool_name = fc.name if fc.name else "unknown"
+                            yield _format_sse({
+                                "type": "tool_call",
+                                "name": tool_name,
+                            })
+
+                    # Final response with text — emit message event
+                    if event.is_final_response():
+                        if event.content and event.content.parts:
+                            text_parts = [
+                                part.text
+                                for part in event.content.parts
+                                if part.text
+                            ]
+                            if text_parts:
+                                full_text = "".join(text_parts)
+                                yield _format_sse({
+                                    "type": "message",
+                                    "content": full_text,
+                                })
+                                if audit:
+                                    agent_name = getattr(
+                                        event, "author", None,
+                                    ) or "unknown"
+                                    audit.assistant_message(
+                                        full_text,
+                                        agent_name,
+                                        is_retry=False,
+                                    )
+
+                # If we reach here, the agent stream completed without
+                # a rate-limit error — break out of the retry loop
+                agent_succeeded = True
+                break
+
+            except _RateLimitError as rle:
+                wait_seconds = 2 ** attempt  # 1s, 2s, 4s
+                logger.warning(
+                    "",
+                    extra={
+                        "event_data": {
+                            "event": "chat.rate_limit_retry",
+                            "session_id": session_id,
+                            "trace_id": trace_id,
+                            "attempt": attempt + 1,
+                            "max_retries": max_retries,
+                            "wait_seconds": wait_seconds,
+                            "error": str(rle),
+                        }
+                    },
+                )
+                if attempt < max_retries - 1:
+                    await asyncio.sleep(wait_seconds)
+                    # Re-snapshot state before retrying
+                    pre_snapshot = _take_state_snapshot(state)
+                else:
+                    # All retries exhausted — surface the error to the user
+                    yield _format_sse({
+                        "type": "error",
+                        "message": (
+                            "The AI service is temporarily busy. "
+                            "Please try again in a few seconds."
+                        ),
+                        "retryable": True,
+                    })
+
+        # After the agent stream completes, detect state changes and
+        # emit progress, step_change, ui_control, and submission events
+        if agent_succeeded:
+            state = internal.state
+            async for event_str in _emit_state_change_events(
+                pre_snapshot, state, config,
+            ):
+                yield event_str
+
+            logger.info(
+                "",
+                extra={
+                    "event_data": {
+                        "event": "chat.agent_response",
+                        "session_id": session_id,
+                        "trace_id": trace_id,
+                        "question_index": state.get(
+                            "current_question_index", 0,
+                        ),
+                    }
+                },
+            )
+
+    except Exception as exc:
+        # Check if the outer exception is a rate-limit error that somehow
+        # escaped the retry loop (e.g., thrown during session access)
+        error_str = str(exc)
+        if _is_rate_limit_error(error_str):
+            yield _format_sse({
+                "type": "error",
+                "message": (
+                    "The AI service is temporarily busy. "
+                    "Please try again in a few seconds."
+                ),
+                "retryable": True,
+            })
+        else:
+            logger.error(
+                "",
+                extra={
+                    "event_data": {
+                        "event": "chat.error",
+                        "session_id": session_id,
+                        "trace_id": trace_id,
+                        "error": error_str,
+                    }
+                },
+            )
+            yield _format_sse({
+                "type": "error",
+                "message": (
+                    "An error occurred while processing your message: "
+                    f"{exc}"
+                ),
+                "retryable": True,
+            })
+
+    finally:
+        current_audit_logger.reset(token)
+
     yield "data: [DONE]\n\n"
+
+
+# ---------------------------------------------------------------------------
+# Rate-limit retry helpers
+# ---------------------------------------------------------------------------
+
+
+class _RateLimitError(Exception):
+    """Internal exception raised when a 429/RESOURCE_EXHAUSTED error is
+    detected during agent execution, triggering the retry loop."""
+
+
+def _is_rate_limit_error(error_text: str) -> bool:
+    """Checks whether an error string indicates a rate-limit (429) error.
+
+    Matches common patterns from the Google Gemini API including
+    RESOURCE_EXHAUSTED status codes and HTTP 429 responses.
+
+    Args:
+        error_text: The error message string to check.
+
+    Returns:
+        True if the error appears to be a rate-limit/quota error.
+    """
+    lower = error_text.lower()
+    return (
+        "resource_exhausted" in lower
+        or "429" in error_text
+        or "rate limit" in lower
+        or "quota" in lower
+    )

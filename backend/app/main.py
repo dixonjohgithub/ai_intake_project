@@ -20,8 +20,10 @@ from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.base import BaseHTTPMiddleware
 
+from google.adk import Runner
 from google.adk.sessions import InMemorySessionService
 
+from app.agents.orchestrator import build_orchestrator
 from app.logging_config import setup_logging
 from app.routes import chat, config, sessions
 from app.services.audit_logger import AuditLogger
@@ -76,6 +78,21 @@ async def lifespan(application: FastAPI) -> AsyncGenerator[None, None]:
     # Lookup map from session_id → user_id so the status endpoint can retrieve
     # sessions without requiring the user_id in the URL path
     application.state.session_lookup: dict[str, str] = {}
+
+    # Build the agent hierarchy once at startup — the tree is stateless
+    # (uses contextvars for request-scoped data) so it can be shared
+    # across all concurrent requests safely
+    root_agent = build_orchestrator()
+    application.state.agent = root_agent
+
+    # Create the ADK Runner once at startup. app_name must match the
+    # value used when creating sessions in sessions.py ("intake_system")
+    runner = Runner(
+        app_name="intake_system",
+        agent=root_agent,
+        session_service=session_service,
+    )
+    application.state.runner = runner
 
     # Load configs and log startup summary
     loaded_configs = await config_service.list_configs()

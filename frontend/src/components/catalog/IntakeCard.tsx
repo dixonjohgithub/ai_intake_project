@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { ChevronRight, Loader2 } from 'lucide-react';
 import { getIconComponent } from './iconMap';
 
 interface IntakeCardProps {
@@ -15,10 +15,10 @@ interface IntakeCardProps {
 /**
  * A single intake card displayed in the catalog grid.
  *
- * Renders the intake's icon, name, description, question count badge,
- * and a colored bottom accent bar. Enabled cards are clickable with a
- * hover effect. Disabled cards show reduced opacity, a "Coming Soon"
- * badge, and a not-allowed cursor.
+ * Styled after the wellsfargo.com product cards: white background, subtle
+ * border, icon at the top, bold title, description, and a "Get started >"
+ * link at the bottom. Enabled cards are clickable with a hover shadow.
+ * Disabled cards show a "Coming Soon" badge and muted styling.
  *
  * @param id - The unique config identifier for this intake.
  * @param product - The display name of the intake (e.g., "Submit a Gen AI Idea").
@@ -63,7 +63,7 @@ export function IntakeCard({
   }
 
   const enabledStyles = enabled
-    ? 'cursor-pointer hover:shadow-lg hover:scale-[1.02] transition-all duration-200'
+    ? 'cursor-pointer hover:shadow-md transition-shadow duration-200'
     : 'opacity-50 cursor-not-allowed';
 
   return (
@@ -74,7 +74,7 @@ export function IntakeCard({
       aria-label={enabled ? product : `${product} — Coming Soon`}
       onClick={handleClick}
       onKeyDown={handleKeyDown}
-      className={`relative flex flex-col bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden focus:outline-none focus:ring-2 focus:ring-[#CC0000] focus:ring-offset-2 ${enabledStyles}`}
+      className={`relative flex flex-col bg-white rounded-lg border border-gray-200 overflow-hidden focus:outline-none focus:ring-2 focus:ring-[#CC0000] focus:ring-offset-2 ${enabledStyles}`}
     >
       {/* Coming Soon badge for disabled cards */}
       {!enabled && (
@@ -84,26 +84,34 @@ export function IntakeCard({
       )}
 
       {/* Card content */}
-      <div className="flex-1 p-5">
-        <div className="flex items-center justify-center w-12 h-12 bg-gray-50 rounded-lg mb-4">
+      <div className="flex-1 p-6">
+        <div className="mb-5">
           {isLoading ? (
-            <Loader2 className="h-6 w-6 text-brand-red animate-spin" />
+            <Loader2 className="h-8 w-8 text-brand-red animate-spin" />
           ) : (
-            <IconComponent className="h-6 w-6 text-brand-red" />
+            <IconComponent className="h-8 w-8 text-brand-red" />
           )}
         </div>
 
-        <h3 className="text-base font-semibold text-gray-900 mb-2">
+        <h3 className="text-base font-bold text-gray-900 mb-2">
           {product}
         </h3>
 
-        <p className="text-sm text-gray-500 line-clamp-3 mb-3">
+        <p className="text-sm text-gray-600 leading-relaxed">
           {description}
         </p>
+      </div>
 
-        {questionCount > 0 && (
-          <span className="inline-block text-xs text-gray-500 bg-gray-50 px-2 py-1 rounded">
-            {questionCount} questions
+      {/* Bottom action link — styled after wellsfargo.com "Learn more >" links */}
+      <div className="px-6 pb-5">
+        {enabled ? (
+          <span className="inline-flex items-center text-sm font-semibold text-gray-900 hover:text-[#CC0000] transition-colors">
+            Get started
+            <ChevronRight size={16} className="ml-0.5" />
+          </span>
+        ) : (
+          <span className="text-sm text-gray-400">
+            Coming soon
           </span>
         )}
       </div>

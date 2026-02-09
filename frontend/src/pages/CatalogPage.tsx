@@ -94,7 +94,7 @@ export function CatalogPage() {
   }
 
   return (
-    <div>
+    <div className="h-full overflow-auto">
       {navError && (
         <div
           role="alert"

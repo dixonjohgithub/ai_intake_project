@@ -26,7 +26,7 @@ from app.agents.logging_callbacks import (
     before_model_callback,
     before_tool_callback,
 )
-from app.agents.validation_agent import _store_answer_tool
+from app.agents.orchestrator import _store_answer_tool
 from app.audit_logger import AuditLogger, current_audit_logger
 
 

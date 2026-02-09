@@ -30,18 +30,6 @@ describe('IntakeCard', () => {
     ).toBeInTheDocument();
   });
 
-  it('renders question count badge', () => {
-    render(<IntakeCard {...defaultProps} />);
-
-    expect(screen.getByText('8 questions')).toBeInTheDocument();
-  });
-
-  it('does not render question count badge when count is 0', () => {
-    render(<IntakeCard {...defaultProps} questionCount={0} />);
-
-    expect(screen.queryByText(/questions/)).not.toBeInTheDocument();
-  });
-
   describe('enabled state', () => {
     it('calls onSelect with the card ID when clicked', async () => {
       const onSelect = vi.fn();

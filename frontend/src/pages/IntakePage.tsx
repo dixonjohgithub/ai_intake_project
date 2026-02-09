@@ -60,6 +60,15 @@ export function IntakePage() {
   // Used for navigation guards to warn users about leaving.
   const isIntakeInProgress = messages.length > 0 && !submissionResult;
 
+  // React Router navigation guard — blocks in-app navigation (links, navigate())
+  // while the intake is in progress. Must be declared before any useEffect that
+  // references blocker to avoid temporal dead zone errors.
+  const shouldBlock = useCallback(
+    () => isIntakeInProgress,
+    [isIntakeInProgress],
+  );
+  const blocker = useBlocker(shouldBlock);
+
   // Browser navigation guard — warns users when closing the tab or navigating
   // away via browser chrome (back button, URL bar, refresh) while intake is active
   useEffect(() => {
@@ -85,14 +94,6 @@ export function IntakePage() {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [sidebarOpen, blocker]);
-
-  // React Router navigation guard — blocks in-app navigation (links, navigate())
-  // while the intake is in progress
-  const shouldBlock = useCallback(
-    () => isIntakeInProgress,
-    [isIntakeInProgress],
-  );
-  const blocker = useBlocker(shouldBlock);
 
   // Fetch session status on mount and send initial greeting
   useEffect(() => {
@@ -129,8 +130,10 @@ export function IntakePage() {
 
         // Send a greeting message to trigger the agent's first response.
         // Only send if the conversation hasn't started yet (no messages in store).
+        // Catch is needed to suppress AbortError when the component unmounts
+        // before the SSE stream completes (otherwise shows as uncaught in console).
         if (useChatStore.getState().messages.length === 0) {
-          sendMessage('Hello');
+          sendMessage('Hello', { skipAddMessage: true }).catch(() => {});
         }
       } catch (err) {
         if (cancelled) return;
@@ -209,14 +212,16 @@ export function IntakePage() {
   }
 
   // Derive step info for UI components
+  // Clamp step index to the last step so it never exceeds the step count
+  // (e.g., during review phase when all questions are answered)
   const steps = sessionStatus?.steps ?? [];
-  const currentStepIndex = progress.currentStepIndex;
-  const currentStepNumber = currentStepIndex + 1;
   const totalSteps = steps.length;
+  const currentStepIndex = Math.min(progress.currentStepIndex, Math.max(totalSteps - 1, 0));
+  const currentStepNumber = currentStepIndex + 1;
   const stepName = currentStep?.name ?? steps[currentStepIndex]?.name ?? 'Getting Started';
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-full overflow-hidden bg-[#fafafa]">
       {/* Navigation blocker confirmation dialog */}
       {blocker.state === 'blocked' && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
@@ -246,27 +251,30 @@ export function IntakePage() {
         </div>
       )}
 
-      {/* Intake title */}
-      <div className="px-4 py-3 bg-white border-b border-gray-200">
-        <h1 className="text-lg font-bold text-gray-800">
-          {sessionStatus?.product ?? 'Intake'}
-        </h1>
-        {sessionStatus?.description && (
-          <p className="text-sm text-gray-500">{sessionStatus.description}</p>
-        )}
+      {/* Fixed top sections — never scroll */}
+      <div className="flex-shrink-0">
+        {/* Intake title */}
+        <div className="px-4 py-3 bg-white border-b border-gray-200">
+          <h1 className="text-lg font-bold text-gray-800">
+            {sessionStatus?.product ?? 'Intake'}
+          </h1>
+          {sessionStatus?.description && (
+            <p className="text-sm text-gray-500">{sessionStatus.description}</p>
+          )}
+        </div>
+
+        {/* Step indicator — hidden on mobile, visible on md+ */}
+        <StepIndicator steps={steps} currentStepIndex={currentStepIndex} />
+
+        {/* Progress bar */}
+        <ProgressBar
+          currentStep={currentStepNumber}
+          totalSteps={totalSteps || 1}
+          stepName={stepName}
+          questionsAnswered={progress.answered}
+          totalQuestions={progress.total}
+        />
       </div>
-
-      {/* Step indicator — hidden on mobile, visible on md+ */}
-      <StepIndicator steps={steps} currentStepIndex={currentStepIndex} />
-
-      {/* Progress bar */}
-      <ProgressBar
-        currentStep={currentStepNumber}
-        totalSteps={totalSteps || 1}
-        stepName={stepName}
-        questionsAnswered={progress.answered}
-        totalQuestions={progress.total}
-      />
 
       {/* Main content area: chat + sidebar */}
       <div className="flex flex-1 overflow-hidden relative">

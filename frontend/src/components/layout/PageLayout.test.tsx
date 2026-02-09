@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { PageLayout } from './PageLayout';
 
 /**
@@ -11,9 +12,11 @@ import { PageLayout } from './PageLayout';
 describe('PageLayout', () => {
   it('renders children between header and footer', () => {
     render(
-      <PageLayout>
-        <div data-testid="child-content">Page content here</div>
-      </PageLayout>
+      <MemoryRouter>
+        <PageLayout>
+          <div data-testid="child-content">Page content here</div>
+        </PageLayout>
+      </MemoryRouter>
     );
 
     expect(screen.getByTestId('child-content')).toBeInTheDocument();
@@ -22,21 +25,25 @@ describe('PageLayout', () => {
 
   it('renders the header', () => {
     render(
-      <PageLayout>
-        <div>Content</div>
-      </PageLayout>
+      <MemoryRouter>
+        <PageLayout>
+          <div>Content</div>
+        </PageLayout>
+      </MemoryRouter>
     );
 
     expect(
-      screen.getByText('Welcome to the AI Intake Assistant')
+      screen.getByText('CT Intake Platform')
     ).toBeInTheDocument();
   });
 
   it('renders the footer', () => {
     render(
-      <PageLayout>
-        <div>Content</div>
-      </PageLayout>
+      <MemoryRouter>
+        <PageLayout>
+          <div>Content</div>
+        </PageLayout>
+      </MemoryRouter>
     );
 
     expect(
@@ -46,9 +53,11 @@ describe('PageLayout', () => {
 
   it('renders children inside a main element', () => {
     render(
-      <PageLayout>
-        <div>Content</div>
-      </PageLayout>
+      <MemoryRouter>
+        <PageLayout>
+          <div>Content</div>
+        </PageLayout>
+      </MemoryRouter>
     );
 
     const mainElement = screen.getByRole('main');

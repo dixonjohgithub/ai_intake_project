@@ -23,7 +23,7 @@ export function StepContextBanner({
   stepDescription?: string;
 }) {
   return (
-    <div className="border-l-4 border-l-[#CC0000] bg-red-50 px-4 py-3 mb-4">
+    <div className="border-l-4 border-l-[#CC0000] bg-[#f5f5f5] px-4 py-3 mb-4">
       <p className="text-sm font-bold text-gray-800">
         Step {stepNumber} of {totalSteps}: {stepName}
       </p>

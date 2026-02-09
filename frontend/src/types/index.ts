@@ -79,12 +79,24 @@ export interface SSEMessageEvent {
   content: string;
 }
 
-/** Inline UI component signal for dropdown or multi-select questions. */
+/** A single question-answer pair included in review_actions events. */
+export interface ReviewAnswerItem {
+  question_id: string;
+  question_text: string;
+  response: string;
+  skipped: boolean;
+}
+
+/** Inline UI component signal for dropdown, multi-select, or review actions. */
 export interface SSEUIControlEvent {
   type: 'ui_control';
-  control: 'dropdown' | 'multi-select';
+  control: 'dropdown' | 'multi-select' | 'review_actions';
   options: { label: string; value: string }[];
   required: boolean;
+  /** Only present when control === 'review_actions'. */
+  answers?: ReviewAnswerItem[];
+  /** Only present when control === 'review_actions'. */
+  product?: string;
 }
 
 /** Question progress update, sent after each question is completed. */

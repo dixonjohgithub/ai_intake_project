@@ -5,16 +5,10 @@ import { TypingIndicator } from './TypingIndicator';
 /**
  * Unit tests for the TypingIndicator component.
  *
- * Tests cover the AI ASSISTANT label, bouncing dots rendering,
- * and screen reader accessibility text.
+ * Tests cover the bouncing dots animation and screen reader
+ * accessibility text. No role label is rendered (ChatGPT/Claude.ai pattern).
  */
 describe('TypingIndicator', () => {
-  it('renders the AI ASSISTANT label', () => {
-    render(<TypingIndicator />);
-
-    expect(screen.getByText('AI ASSISTANT')).toBeInTheDocument();
-  });
-
   it('renders three animated dots', () => {
     const { container } = render(<TypingIndicator />);
 
@@ -25,6 +19,17 @@ describe('TypingIndicator', () => {
   it('includes screen reader text for accessibility', () => {
     render(<TypingIndicator />);
 
-    expect(screen.getByText('AI assistant is typing')).toBeInTheDocument();
+    expect(
+      screen.getByText('CT Intake Assistant is thinking')
+    ).toBeInTheDocument();
+  });
+
+  it('does not render a visible role label', () => {
+    render(<TypingIndicator />);
+
+    // ChatGPT/Claude.ai pattern: no visible labels
+    expect(
+      screen.queryByText('CT INTAKE ASSISTANT')
+    ).not.toBeInTheDocument();
   });
 });
