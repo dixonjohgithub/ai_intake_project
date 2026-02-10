@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CT Intake Platform — Technical Demo</title>
+<style>
+  /* ── Reset & Base ── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: #111; }
+
+  /* ── Brand Colors ── */
+  :root {
+    --wf-red: #CC0000;
+    --wf-dark-red: #A30000;
+    --wf-gold: #FFCD41;
+    --dark: #1a1a2e;
+    --darker: #0f0f1a;
+    --text: #e0e0e0;
+    --muted: #8892a0;
+    --card-bg: rgba(255,255,255,0.06);
+    --border: rgba(255,255,255,0.1);
+  }
+
+  /* ── Slide Container ── */
+  .deck { position: relative; width: 100%; height: 100%; }
+  .slide {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.5s ease;
+    background: linear-gradient(135deg, var(--darker) 0%, var(--dark) 100%);
+    padding: 48px 64px;
+    overflow-y: auto;
+  }
+  .slide.active { opacity: 1; pointer-events: auto; }
+
+  /* ── Typography ── */
+  h1 { font-size: 2.8rem; font-weight: 700; color: #fff; line-height: 1.2; }
+  h2 { font-size: 2rem; font-weight: 600; color: #fff; margin-bottom: 8px; }
+  h3 { font-size: 1.25rem; font-weight: 600; color: var(--wf-gold); margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.05em; }
+  p, li { font-size: 1.05rem; color: var(--text); line-height: 1.7; }
+  .subtitle { font-size: 1.3rem; color: var(--muted); margin-top: 8px; }
+  .label { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600; }
+
+  /* ── Layout ── */
+  .center-content { display: flex; flex-direction: column; justify-content: center; align-items: center; flex: 1; text-align: center; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; flex: 1; align-items: start; margin-top: 32px; }
+  .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 32px; margin-top: 24px; }
+  .four-col { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 24px; margin-top: 24px; }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--card-bg); border: 1px solid var(--border);
+    border-radius: 12px; padding: 24px;
+  }
+  .card h4 { color: #fff; font-size: 1rem; font-weight: 600; margin-bottom: 8px; }
+  .card p { font-size: 0.9rem; color: var(--muted); }
+  .card.highlight { border-color: var(--wf-red); background: rgba(204,0,0,0.08); }
+
+  /* ── Diagram Containers ── */
+  .diagram-container { flex: 1; display: flex; justify-content: center; align-items: center; margin-top: 24px; }
+  .diagram-container svg { max-width: 100%; max-height: 100%; }
+
+  /* ── Tech Stack Pills ── */
+  .pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--card-bg); border: 1px solid var(--border);
+    border-radius: 50px; padding: 8px 20px; margin: 4px;
+    font-size: 0.9rem; color: var(--text);
+  }
+  .pill .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .pill .dot.red { background: var(--wf-red); }
+  .pill .dot.blue { background: #3b82f6; }
+  .pill .dot.green { background: #22c55e; }
+  .pill .dot.yellow { background: var(--wf-gold); }
+  .pill .dot.purple { background: #a855f7; }
+
+  /* ── Accent Bar ── */
+  .accent-bar { width: 60px; height: 4px; background: var(--wf-red); border-radius: 2px; margin-bottom: 16px; }
+  .accent-bar.center { margin-left: auto; margin-right: auto; }
+
+  /* ── Navigation ── */
+  .nav {
+    position: fixed; bottom: 24px; right: 32px; z-index: 100;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .nav button {
+    width: 40px; height: 40px; border-radius: 50%;
+    border: 1px solid var(--border); background: rgba(0,0,0,0.5);
+    color: #fff; font-size: 1.1rem; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+  }
+  .nav button:hover { background: var(--wf-red); border-color: var(--wf-red); }
+  .nav .counter { color: var(--muted); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+
+  /* ── Top Bar ── */
+  .top-bar {
+    position: fixed; top: 0; left: 0; right: 0; height: 4px; z-index: 100;
+    background: rgba(255,255,255,0.05);
+  }
+  .top-bar .progress {
+    height: 100%; background: var(--wf-red);
+    transition: width 0.4s ease;
+  }
+
+  /* ── Tool Grid ── */
+  .tool-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 20px; }
+  .tool-card {
+    background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px;
+    padding: 16px 20px; display: flex; gap: 14px; align-items: flex-start;
+  }
+  .tool-card .icon {
+    width: 36px; height: 36px; border-radius: 8px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1rem;
+  }
+  .tool-card .icon.identity { background: rgba(59,130,246,0.15); color: #3b82f6; }
+  .tool-card .icon.answer { background: rgba(34,197,94,0.15); color: #22c55e; }
+  .tool-card .icon.nav { background: rgba(168,85,247,0.15); color: #a855f7; }
+  .tool-card .icon.validate { background: rgba(251,191,36,0.15); color: #fbbf24; }
+  .tool-card .icon.submit { background: rgba(204,0,0,0.15); color: var(--wf-red); }
+  .tool-card h5 { color: #fff; font-size: 0.9rem; font-weight: 600; margin-bottom: 4px; font-family: 'Courier New', monospace; }
+  .tool-card p { font-size: 0.8rem; color: var(--muted); line-height: 1.5; }
+
+  /* ── SSE Event List ── */
+  .event-row {
+    display: flex; align-items: center; gap: 16px; padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .event-row:last-child { border-bottom: none; }
+  .event-badge {
+    font-family: 'Courier New', monospace; font-size: 0.8rem; font-weight: 600;
+    padding: 4px 12px; border-radius: 6px; min-width: 140px; text-align: center;
+  }
+  .event-badge.msg { background: rgba(34,197,94,0.15); color: #22c55e; }
+  .event-badge.tool { background: rgba(168,85,247,0.15); color: #a855f7; }
+  .event-badge.ui { background: rgba(59,130,246,0.15); color: #3b82f6; }
+  .event-badge.progress { background: rgba(251,191,36,0.15); color: #fbbf24; }
+  .event-badge.step { background: rgba(236,72,153,0.15); color: #ec4899; }
+  .event-badge.submit { background: rgba(204,0,0,0.15); color: var(--wf-red); }
+  .event-badge.err { background: rgba(239,68,68,0.15); color: #ef4444; }
+  .event-desc { font-size: 0.9rem; color: var(--text); }
+
+  /* ── Flow Steps ── */
+  .flow-step {
+    display: flex; align-items: center; gap: 16px; padding: 14px 0;
+  }
+  .flow-num {
+    width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 0.9rem;
+    background: var(--wf-red); color: #fff;
+  }
+  .flow-step p { font-size: 0.95rem; }
+  .flow-arrow { text-align: center; color: var(--muted); font-size: 0.8rem; padding: 2px 0; }
+</style>
+</head>
+<body>
+
+<div class="top-bar"><div class="progress" id="progressBar"></div></div>
+
+<div class="deck" id="deck">
+
+<!-- ══════════════════════════════════════════════════════════════════ -->
+<!-- SLIDE 1: Title -->
+<!-- ══════════════════════════════════════════════════════════════════ -->
+<div class="slide active">
+  <div class="center-content">
+    <div class="accent-bar center"></div>
+    <p class="label" style="margin-bottom:16px;">Wells Fargo &middot; Corporate Technology</p>
+    <h1 style="font-size:3.2rem;">CT Intake Platform</h1>
+    <p class="subtitle" style="max-width:600px; margin-top:16px;">
+      AI-Powered Conversational Intake System
+    </p>
+    <div style="margin-top:48px; display:flex; gap:24px;">
+      <div class="pill"><span class="dot red"></span>Agentic AI</div>
+      <div class="pill"><span class="dot yellow"></span>Google Gemini</div>
+      <div class="pill"><span class="dot blue"></span>Real-Time Streaming</div>
+    </div>
+    <p style="margin-top:64px; font-size:0.85rem; color:var(--muted);">Use arrow keys or click to navigate &rarr;</p>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════ -->
+<!-- SLIDE 2: Problem & Solution -->
+<!-- ══════════════════════════════════════════════════════════════════ -->
+<div class="slide">
+  <div class="accent-bar"></div>
+  <h3>The Opportunity</h3>
+  <h2>From Static Forms to Intelligent Conversations</h2>
+  <div class="two-col" style="margin-top:40px;">
+    <div>
+      <h3 style="color:#ef4444;">Today</h3>
+      <div class="card" style="border-color:rgba(239,68,68,0.3);">
+        <ul style="list-style:none; display:flex; flex-direction:column; gap:16px;">
+          <li style="display:flex; gap:12px; align-items:flex-start;">
+            <span style="color:#ef4444; font-size:1.2rem;">&#10007;</span>
+            <span>Static forms with no guidance &mdash; users guess at what&rsquo;s needed</span>
+          </li>
+          <li style="display:flex; gap:12px; align-items:flex-start;">
+            <span style="color:#ef4444; font-size:1.2rem;">&#10007;</span>
+            <span>Incomplete submissions create back-and-forth delays</span>
+          </li>
+          <li style="display:flex; gap:12px; align-items:flex-start;">
+            <span style="color:#ef4444; font-size:1.2rem;">&#10007;</span>
+            <span>No validation until after submission &mdash; errors caught too late</span>
+          </li>
+          <li style="display:flex; gap:12px; align-items:flex-start;">
+            <span style="color:#ef4444; font-size:1.2rem;">&#10007;</span>
+            <span>Manual triage and routing by intake teams</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+    <div>
+      <h3 style="color:#22c55e;">With CT Intake Platform</h3>
+      <div class="card" style="border-color:rgba(34,197,94,0.3);">
+        <ul style="list-style:none; display:flex; flex-direction:column; gap:16px;">
+          <li style="display:flex; gap:12px; align-items:flex-start;">
+            <span style="color:#22c55e; font-size:1.2rem;">&#10003;</span>
+            <span>Conversational AI guides users through each question with context</span>
+          </li>
+          <li style="display:flex; gap:12px; align-items:flex-start;">
+            <span style="color:#22c55e; font-size:1.2rem;">&#10003;</span>
+            <span>Real-time validation ensures quality before submission</span>
+          </li>
+          <li style="display:flex; gap:12px; align-items:flex-start;">
+            <span style="color:#22c55e; font-size:1.2rem;">&#10003;</span>
+            <span>Intelligent assistance when users are stuck &mdash; &ldquo;I don&rsquo;t know&rdquo; gets help, not rejection</span>
+          </li>
+          <li style="display:flex; gap:12px; align-items:flex-start;">
+            <span style="color:#22c55e; font-size:1.2rem;">&#10003;</span>
+            <span>Auto-submission to Jira / ServiceNow with structured data</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════ -->
+<!-- SLIDE 3: System Architecture -->
+<!-- ══════════════════════════════════════════════════════════════════ -->
+<div class="slide">
+  <div class="accent-bar"></div>
+  <h3>Architecture</h3>
+  <h2>System Overview</h2>
+  <div class="diagram-container">
+    <svg viewBox="0 0 960 440" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, system-ui, sans-serif">
+      <!-- Frontend Box -->
+      <rect x="20" y="40" width="280" height="360" rx="16" fill="rgba(59,130,246,0.08)" stroke="#3b82f6" stroke-width="1.5"/>
+      <text x="160" y="76" text-anchor="middle" fill="#3b82f6" font-size="13" font-weight="700" letter-spacing="0.05em">FRONTEND</text>
+      <text x="160" y="96" text-anchor="middle" fill="#8892a0" font-size="11">React + TypeScript</text>
+
+      <rect x="48" y="116" width="224" height="40" rx="8" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.12)"/>
+      <text x="160" y="141" text-anchor="middle" fill="#e0e0e0" font-size="12">Chat Window UI</text>
+
+      <rect x="48" y="170" width="224" height="40" rx="8" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.12)"/>
+      <text x="160" y="195" text-anchor="middle" fill="#e0e0e0" font-size="12">Inline Controls (Dropdown, Multi-Select)</text>
+
+      <rect x="48" y="224" width="224" height="40" rx="8" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.12)"/>
+      <text x="160" y="249" text-anchor="middle" fill="#e0e0e0" font-size="12">Progress &amp; Step Indicators</text>
+
+      <rect x="48" y="278" width="224" height="40" rx="8" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.12)"/>
+      <text x="160" y="303" text-anchor="middle" fill="#e0e0e0" font-size="12">Review + Submit / Save</text>
+
+      <rect x="48" y="332" width="224" height="40" rx="8" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.12)"/>
+      <text x="160" y="357" text-anchor="middle" fill="#e0e0e0" font-size="12">Zustand State Management</text>
+
+      <!-- Arrows between Frontend and Backend -->
+      <defs>
+        <marker id="arr" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+          <path d="M0,0 L8,3 L0,6" fill="#8892a0"/>
+        </marker>
+      </defs>
+      <line x1="300" y1="180" x2="370" y2="180" stroke="#8892a0" stroke-width="1.5" marker-end="url(#arr)"/>
+      <text x="335" y="170" text-anchor="middle" fill="#8892a0" font-size="9" font-weight="600">POST</text>
+      <line x1="370" y1="220" x2="300" y2="220" stroke="#22c55e" stroke-width="1.5" marker-end="url(#arr)" stroke-dasharray="6,3"/>
+      <text x="335" y="240" text-anchor="middle" fill="#22c55e" font-size="9" font-weight="600">SSE Stream</text>
+
+      <!-- Backend Box -->
+      <rect x="380" y="40" width="280" height="360" rx="16" fill="rgba(204,0,0,0.06)" stroke="#CC0000" stroke-width="1.5"/>
+      <text x="520" y="76" text-anchor="middle" fill="#CC0000" font-size="13" font-weight="700" letter-spacing="0.05em">BACKEND</text>
+      <text x="520" y="96" text-anchor="middle" fill="#8892a0" font-size="11">FastAPI + Python</text>
+
+      <rect x="408" y="116" width="224" height="40" rx="8" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.12)"/>
+      <text x="520" y="141" text-anchor="middle" fill="#e0e0e0" font-size="12">REST + SSE Routes</text>
+
+      <rect x="408" y="170" width="224" height="40" rx="8" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.12)"/>
+      <text x="520" y="195" text-anchor="middle" fill="#e0e0e0" font-size="12">Session Management</text>
+
+      <rect x="408" y="224" width="224" height="40" rx="8" fill="rgba(204,0,0,0.1)" stroke="rgba(204,0,0,0.3)"/>
+      <text x="520" y="249" text-anchor="middle" fill="#fff" font-size="12" font-weight="600">Google ADK Agent</text>
+
+      <rect x="408" y="278" width="224" height="40" rx="8" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.12)"/>
+      <text x="520" y="303" text-anchor="middle" fill="#e0e0e0" font-size="12">YAML Config Engine</text>
+
+      <rect x="408" y="332" width="224" height="40" rx="8" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.12)"/>
+      <text x="520" y="357" text-anchor="middle" fill="#e0e0e0" font-size="12">Audit Logger</text>
+
+      <!-- Arrow to Gemini -->
+      <line x1="660" y1="244" x2="700" y2="244" stroke="#fbbf24" stroke-width="1.5" marker-end="url(#arr)"/>
+
+      <!-- Gemini Box -->
+      <rect x="710" y="140" width="230" height="80" rx="14" fill="rgba(251,191,36,0.08)" stroke="#fbbf24" stroke-width="1.5"/>
+      <text x="825" y="174" text-anchor="middle" fill="#fbbf24" font-size="13" font-weight="700">Google Gemini 2.0 Flash</text>
+      <text x="825" y="198" text-anchor="middle" fill="#8892a0" font-size="11">LLM &middot; via Google ADK</text>
+
+      <!-- Arrow to Platforms -->
+      <line x1="660" y1="340" x2="700" y2="340" stroke="#a855f7" stroke-width="1.5" marker-end="url(#arr)"/>
+
+      <!-- Platforms Box -->
+      <rect x="710" y="270" width="230" height="120" rx="14" fill="rgba(168,85,247,0.08)" stroke="#a855f7" stroke-width="1.5"/>
+      <text x="825" y="304" text-anchor="middle" fill="#a855f7" font-size="13" font-weight="700">Ticketing Platforms</text>
+      <text x="825" y="328" text-anchor="middle" fill="#8892a0" font-size="11">Jira &middot; ServiceNow</text>
+      <text x="825" y="348" text-anchor="middle" fill="#8892a0" font-size="11">Webhooks &middot; Test Adapter</text>
+      <text x="825" y="372" text-anchor="middle" fill="#8892a0" font-size="10">(Adapter Pattern)</text>
+    </svg>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════ -->
+<!-- SLIDE 4: Conversation Workflow -->
+<!-- ══════════════════════════════════════════════════════════════════ -->
+<div class="slide">
+  <div class="accent-bar"></div>
+  <h3>Workflow</h3>
+  <h2>Conversation Flow &mdash; 4 Phases</h2>
+  <div class="diagram-container">
+    <svg viewBox="0 0 960 380" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, system-ui, sans-serif">
+      <!-- Phase 1 -->
+      <rect x="10" y="30" width="210" height="340" rx="14" fill="rgba(59,130,246,0.08)" stroke="#3b82f6" stroke-width="1.5"/>
+      <circle cx="115" cy="64" r="18" fill="#3b82f6"/>
+      <text x="115" y="70" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">1</text>
+      <text x="115" y="104" text-anchor="middle" fill="#3b82f6" font-size="14" font-weight="700">Greeting</text>
+      <line x1="55" y1="120" x2="175" y2="120" stroke="rgba(255,255,255,0.1)"/>
+      <text x="115" y="148" text-anchor="middle" fill="#e0e0e0" font-size="11">Warm introduction</text>
+      <text x="115" y="176" text-anchor="middle" fill="#e0e0e0" font-size="11">Collect name &amp; email</text>
+      <text x="115" y="204" text-anchor="middle" fill="#e0e0e0" font-size="11">Store identity</text>
+      <text x="115" y="240" text-anchor="middle" fill="#8892a0" font-size="10" font-style="italic">Tool:</text>
+      <text x="115" y="258" text-anchor="middle" fill="#3b82f6" font-size="10" font-family="Courier New">store_user_identity</text>
+      <text x="115" y="290" text-anchor="middle" fill="#e0e0e0" font-size="11">Present first question</text>
+
+      <!-- Arrow 1→2 -->
+      <path d="M220,200 L250,200" stroke="#8892a0" stroke-width="1.5" marker-end="url(#arr)"/>
+
+      <!-- Phase 2 -->
+      <rect x="255" y="30" width="210" height="340" rx="14" fill="rgba(34,197,94,0.08)" stroke="#22c55e" stroke-width="1.5"/>
+      <circle cx="360" cy="64" r="18" fill="#22c55e"/>
+      <text x="360" y="70" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">2</text>
+      <text x="360" y="104" text-anchor="middle" fill="#22c55e" font-size="14" font-weight="700">Questioning</text>
+      <line x1="300" y1="120" x2="420" y2="120" stroke="rgba(255,255,255,0.1)"/>
+      <text x="360" y="148" text-anchor="middle" fill="#e0e0e0" font-size="11">Ask one question at a time</text>
+      <text x="360" y="172" text-anchor="middle" fill="#e0e0e0" font-size="11">Validate against criteria</text>
+      <text x="360" y="196" text-anchor="middle" fill="#e0e0e0" font-size="11">Offer help if stuck</text>
+      <text x="360" y="220" text-anchor="middle" fill="#e0e0e0" font-size="11">Allow skip (optional Qs)</text>
+      <text x="360" y="248" text-anchor="middle" fill="#e0e0e0" font-size="11">Retry up to 3 attempts</text>
+      <text x="360" y="280" text-anchor="middle" fill="#8892a0" font-size="10" font-style="italic">Tools:</text>
+      <text x="360" y="298" text-anchor="middle" fill="#22c55e" font-size="9" font-family="Courier New">store_answer, advance</text>
+      <text x="360" y="314" text-anchor="middle" fill="#22c55e" font-size="9" font-family="Courier New">skip, increment, guidance</text>
+      <!-- Loop arrow -->
+      <path d="M460,170 C480,170 480,230 460,230" stroke="#22c55e" stroke-width="1" fill="none" stroke-dasharray="4,3"/>
+      <text x="490" y="204" fill="#22c55e" font-size="9">Retry</text>
+
+      <!-- Arrow 2→3 -->
+      <path d="M465,200 L495,200" stroke="#8892a0" stroke-width="1.5" marker-end="url(#arr)"/>
+
+      <!-- Phase 3 -->
+      <rect x="500" y="30" width="210" height="340" rx="14" fill="rgba(251,191,36,0.08)" stroke="#fbbf24" stroke-width="1.5"/>
+      <circle cx="605" cy="64" r="18" fill="#fbbf24"/>
+      <text x="605" y="70" text-anchor="middle" fill="#1a1a2e" font-size="14" font-weight="700">3</text>
+      <text x="605" y="104" text-anchor="middle" fill="#fbbf24" font-size="14" font-weight="700">Review &amp; Submit</text>
+      <line x1="545" y1="120" x2="665" y2="120" stroke="rgba(255,255,255,0.1)"/>
+      <text x="605" y="148" text-anchor="middle" fill="#e0e0e0" font-size="11">Executive summary</text>
+      <text x="605" y="172" text-anchor="middle" fill="#e0e0e0" font-size="11">Full Q&amp;A review table</text>
+      <text x="605" y="196" text-anchor="middle" fill="#e0e0e0" font-size="11">Submit button &rarr; platform</text>
+      <text x="605" y="220" text-anchor="middle" fill="#e0e0e0" font-size="11">Save as JSON download</text>
+      <text x="605" y="260" text-anchor="middle" fill="#8892a0" font-size="10" font-style="italic">Tools:</text>
+      <text x="605" y="278" text-anchor="middle" fill="#fbbf24" font-size="9" font-family="Courier New">aggregate_fields</text>
+      <text x="605" y="294" text-anchor="middle" fill="#fbbf24" font-size="9" font-family="Courier New">submit_intake</text>
+
+      <!-- Arrow 3→4 -->
+      <path d="M710,200 L740,200" stroke="#8892a0" stroke-width="1.5" marker-end="url(#arr)"/>
+
+      <!-- Phase 4 -->
+      <rect x="745" y="30" width="210" height="340" rx="14" fill="rgba(204,0,0,0.08)" stroke="#CC0000" stroke-width="1.5"/>
+      <circle cx="850" cy="64" r="18" fill="#CC0000"/>
+      <text x="850" y="70" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">4</text>
+      <text x="850" y="104" text-anchor="middle" fill="#CC0000" font-size="14" font-weight="700">Complete</text>
+      <line x1="790" y1="120" x2="910" y2="120" stroke="rgba(255,255,255,0.1)"/>
+      <text x="850" y="152" text-anchor="middle" fill="#e0e0e0" font-size="11">Ticket created</text>
+      <text x="850" y="180" text-anchor="middle" fill="#e0e0e0" font-size="11">Ticket ID &amp; URL shown</text>
+      <text x="850" y="208" text-anchor="middle" fill="#e0e0e0" font-size="11">Success confirmation</text>
+      <text x="850" y="244" text-anchor="middle" fill="#8892a0" font-size="10" font-style="italic">Outcome:</text>
+      <text x="850" y="266" text-anchor="middle" fill="#CC0000" font-size="11" font-weight="600">Jira / ServiceNow Ticket</text>
+    </svg>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════ -->
+<!-- SLIDE 5: Agent Tool Map -->
+<!-- ══════════════════════════════════════════════════════════════════ -->
+<div class="slide">
+  <div class="accent-bar"></div>
+  <h3>Agent Intelligence</h3>
+  <h2>Intake Agent &mdash; 8 Function Tools</h2>
+  <p style="color:var(--muted); margin-top:4px; margin-bottom:8px;">
+    A single LlmAgent powered by Gemini 2.0 Flash with dynamic instructions that adapt to each conversation phase.
+  </p>
+  <div class="tool-grid">
+    <div class="tool-card">
+      <div class="icon identity">&#9787;</div>
+      <div>
+        <h5>store_user_identity</h5>
+        <p>Captures the user&rsquo;s name and email during the greeting phase. Stores identity in session state for personalized conversation.</p>
+      </div>
+    </div>
+    <div class="tool-card">
+      <div class="icon answer">&#10003;</div>
+      <div>
+        <h5>store_answer</h5>
+        <p>Saves a validated (or best-effort) answer for a specific question. Records response text, validation status, and attempt count.</p>
+      </div>
+    </div>
+    <div class="tool-card">
+      <div class="icon nav">&#8594;</div>
+      <div>
+        <h5>advance_question</h5>
+        <p>Moves to the next question after an answer is accepted. Resets attempt counter and clears retry guidance for a fresh start.</p>
+      </div>
+    </div>
+    <div class="tool-card">
+      <div class="icon validate">&#8635;</div>
+      <div>
+        <h5>increment_attempts</h5>
+        <p>Increments the retry counter when validation fails. After 3 attempts, the system accepts the best available answer.</p>
+      </div>
+    </div>
+    <div class="tool-card">
+      <div class="icon validate">&#9998;</div>
+      <div>
+        <h5>set_guidance</h5>
+        <p>Stores constructive feedback for the next retry. The agent uses this to coach users toward higher-quality responses.</p>
+      </div>
+    </div>
+    <div class="tool-card">
+      <div class="icon nav">&#8629;</div>
+      <div>
+        <h5>skip_question</h5>
+        <p>Skips an optional question and stores the configured default value. Required questions cannot be skipped.</p>
+      </div>
+    </div>
+    <div class="tool-card">
+      <div class="icon submit">&#9638;</div>
+      <div>
+        <h5>aggregate_fields</h5>
+        <p>Maps all validated answers to platform-specific fields using the YAML config&rsquo;s field aggregation rules. Builds the submission payload.</p>
+      </div>
+    </div>
+    <div class="tool-card">
+      <div class="icon submit">&#9656;</div>
+      <div>
+        <h5>submit_intake</h5>
+        <p>Submits the aggregated payload to Jira, ServiceNow, or other platforms via the adapter pattern. Returns ticket ID and URL.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════ -->
+<!-- SLIDE 6: FastAPI ↔ ADK Coordination -->
+<!-- ══════════════════════════════════════════════════════════════════ -->
+<div class="slide">
+  <div class="accent-bar"></div>
+  <h3>Real-Time Streaming</h3>
+  <h2>FastAPI &harr; Google ADK Message Flow</h2>
+  <div class="diagram-container">
+    <svg viewBox="0 0 960 400" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, system-ui, sans-serif">
+      <!-- Browser -->
+      <rect x="20" y="60" width="160" height="280" rx="12" fill="rgba(59,130,246,0.08)" stroke="#3b82f6" stroke-width="1.5"/>
+      <text x="100" y="92" text-anchor="middle" fill="#3b82f6" font-size="12" font-weight="700">BROWSER</text>
+      <text x="100" y="110" text-anchor="middle" fill="#8892a0" font-size="10">React SPA</text>
+      <rect x="38" y="124" width="124" height="28" rx="6" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.1)"/>
+      <text x="100" y="143" text-anchor="middle" fill="#e0e0e0" font-size="10">User types message</text>
+      <rect x="38" y="164" width="124" height="28" rx="6" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.1)"/>
+      <text x="100" y="183" text-anchor="middle" fill="#e0e0e0" font-size="10">Renders SSE events</text>
+      <rect x="38" y="204" width="124" height="28" rx="6" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.1)"/>
+      <text x="100" y="223" text-anchor="middle" fill="#e0e0e0" font-size="10">Updates progress</text>
+      <rect x="38" y="244" width="124" height="28" rx="6" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.1)"/>
+      <text x="100" y="263" text-anchor="middle" fill="#e0e0e0" font-size="10">Shows UI controls</text>
+      <rect x="38" y="284" width="124" height="28" rx="6" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.1)"/>
+      <text x="100" y="303" text-anchor="middle" fill="#e0e0e0" font-size="10">Displays result</text>
+
+      <!-- Arrow: POST -->
+      <line x1="180" y1="140" x2="248" y2="140" stroke="#e0e0e0" stroke-width="1.5" marker-end="url(#arr)"/>
+      <text x="214" y="132" text-anchor="middle" fill="#e0e0e0" font-size="9" font-weight="600">POST</text>
+      <text x="214" y="156" text-anchor="middle" fill="#8892a0" font-size="8">{message}</text>
+
+      <!-- Arrow: SSE back -->
+      <line x1="248" y1="230" x2="180" y2="230" stroke="#22c55e" stroke-width="1.5" marker-end="url(#arr)" stroke-dasharray="6,3"/>
+      <text x="214" y="222" text-anchor="middle" fill="#22c55e" font-size="9" font-weight="600">SSE</text>
+      <text x="214" y="246" text-anchor="middle" fill="#8892a0" font-size="8">data: {...}</text>
+
+      <!-- FastAPI Box -->
+      <rect x="255" y="60" width="200" height="280" rx="12" fill="rgba(204,0,0,0.06)" stroke="#CC0000" stroke-width="1.5"/>
+      <text x="355" y="92" text-anchor="middle" fill="#CC0000" font-size="12" font-weight="700">FASTAPI</text>
+      <text x="355" y="110" text-anchor="middle" fill="#8892a0" font-size="10">Chat Route Handler</text>
+
+      <rect x="273" y="126" width="164" height="24" rx="5" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.1)"/>
+      <text x="355" y="143" text-anchor="middle" fill="#e0e0e0" font-size="9">1. Load session state</text>
+
+      <rect x="273" y="158" width="164" height="24" rx="5" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.1)"/>
+      <text x="355" y="175" text-anchor="middle" fill="#e0e0e0" font-size="9">2. Take state snapshot</text>
+
+      <rect x="273" y="190" width="164" height="24" rx="5" fill="rgba(204,0,0,0.12)" stroke="rgba(204,0,0,0.3)"/>
+      <text x="355" y="207" text-anchor="middle" fill="#fff" font-size="9" font-weight="600">3. Call runner.run_async()</text>
+
+      <rect x="273" y="222" width="164" height="24" rx="5" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.1)"/>
+      <text x="355" y="239" text-anchor="middle" fill="#e0e0e0" font-size="9">4. Stream agent events</text>
+
+      <rect x="273" y="254" width="164" height="24" rx="5" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.1)"/>
+      <text x="355" y="271" text-anchor="middle" fill="#e0e0e0" font-size="9">5. Detect state changes</text>
+
+      <rect x="273" y="286" width="164" height="24" rx="5" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.1)"/>
+      <text x="355" y="303" text-anchor="middle" fill="#e0e0e0" font-size="9">6. Emit SSE events</text>
+
+      <!-- Arrow to ADK -->
+      <line x1="455" y1="200" x2="508" y2="200" stroke="#fbbf24" stroke-width="1.5" marker-end="url(#arr)"/>
+
+      <!-- ADK Runner Box -->
+      <rect x="515" y="60" width="200" height="280" rx="12" fill="rgba(251,191,36,0.08)" stroke="#fbbf24" stroke-width="1.5"/>
+      <text x="615" y="92" text-anchor="middle" fill="#fbbf24" font-size="12" font-weight="700">GOOGLE ADK</text>
+      <text x="615" y="110" text-anchor="middle" fill="#8892a0" font-size="10">Runner + Agent</text>
+
+      <rect x="533" y="126" width="164" height="24" rx="5" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.1)"/>
+      <text x="615" y="143" text-anchor="middle" fill="#e0e0e0" font-size="9">Build dynamic instruction</text>
+
+      <rect x="533" y="158" width="164" height="24" rx="5" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.1)"/>
+      <text x="615" y="175" text-anchor="middle" fill="#e0e0e0" font-size="9">Send prompt to LLM</text>
+
+      <rect x="533" y="190" width="164" height="24" rx="5" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.1)"/>
+      <text x="615" y="207" text-anchor="middle" fill="#e0e0e0" font-size="9">LLM calls tools</text>
+
+      <rect x="533" y="222" width="164" height="24" rx="5" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.1)"/>
+      <text x="615" y="239" text-anchor="middle" fill="#e0e0e0" font-size="9">Update session state</text>
+
+      <rect x="533" y="254" width="164" height="24" rx="5" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.1)"/>
+      <text x="615" y="271" text-anchor="middle" fill="#e0e0e0" font-size="9">Generate response text</text>
+
+      <rect x="533" y="286" width="164" height="24" rx="5" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.1)"/>
+      <text x="615" y="303" text-anchor="middle" fill="#e0e0e0" font-size="9">Yield final event</text>
+
+      <!-- Arrow to Gemini -->
+      <line x1="715" y1="175" x2="768" y2="175" stroke="#fbbf24" stroke-width="1.5" marker-end="url(#arr)"/>
+      <line x1="768" y1="210" x2="715" y2="210" stroke="#fbbf24" stroke-width="1.5" marker-end="url(#arr)" stroke-dasharray="4,3"/>
+
+      <!-- Gemini -->
+      <rect x="775" y="120" width="165" height="140" rx="12" fill="rgba(251,191,36,0.08)" stroke="#fbbf24" stroke-width="1"/>
+      <text x="857" y="160" text-anchor="middle" fill="#fbbf24" font-size="11" font-weight="700">Gemini 2.0</text>
+      <text x="857" y="178" text-anchor="middle" fill="#fbbf24" font-size="11" font-weight="700">Flash</text>
+      <text x="857" y="202" text-anchor="middle" fill="#8892a0" font-size="9">Understands context</text>
+      <text x="857" y="218" text-anchor="middle" fill="#8892a0" font-size="9">Validates answers</text>
+      <text x="857" y="234" text-anchor="middle" fill="#8892a0" font-size="9">Decides tool calls</text>
+
+      <!-- Bottom labels -->
+      <text x="480" y="385" text-anchor="middle" fill="#8892a0" font-size="10">Each user message is one full round-trip: POST &rarr; Agent processing &rarr; SSE stream back &rarr; UI update</text>
+    </svg>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════ -->
+<!-- SLIDE 7: SSE Events -->
+<!-- ══════════════════════════════════════════════════════════════════ -->
+<div class="slide">
+  <div class="accent-bar"></div>
+  <h3>API Contract</h3>
+  <h2>Server-Sent Event Types</h2>
+  <p style="color:var(--muted); margin-bottom:16px;">
+    Every chat response is streamed as a sequence of typed SSE events. The frontend renders each event type differently.
+  </p>
+  <div class="two-col" style="margin-top:16px;">
+    <div>
+      <div class="event-row">
+        <span class="event-badge msg">message</span>
+        <span class="event-desc">Agent&rsquo;s text response &mdash; rendered as markdown in the chat</span>
+      </div>
+      <div class="event-row">
+        <span class="event-badge tool">tool_call</span>
+        <span class="event-desc">Agent invoked a function tool (transparency signal)</span>
+      </div>
+      <div class="event-row">
+        <span class="event-badge ui">ui_control</span>
+        <span class="event-desc">Render inline UI: dropdown, multi-select, or review action buttons</span>
+      </div>
+      <div class="event-row">
+        <span class="event-badge progress">progress</span>
+        <span class="event-desc">Question index, answered count, remaining &mdash; drives progress bar</span>
+      </div>
+    </div>
+    <div>
+      <div class="event-row">
+        <span class="event-badge step">step_change</span>
+        <span class="event-desc">User moved to a new step group &mdash; updates the step indicator</span>
+      </div>
+      <div class="event-row">
+        <span class="event-badge submit">submission_result</span>
+        <span class="event-desc">Ticket created &mdash; includes ticket ID and URL for confirmation</span>
+      </div>
+      <div class="event-row">
+        <span class="event-badge err">error</span>
+        <span class="event-desc">Processing error with retryable flag &mdash; auto-retry on rate limits</span>
+      </div>
+      <div class="event-row" style="border:none; padding-top:20px;">
+        <div class="card" style="width:100%; background:rgba(255,255,255,0.03);">
+          <p style="font-family:'Courier New',monospace; font-size:0.85rem; color:#22c55e;">
+            data: {"type":"message","content":"..."}<br/>
+            data: {"type":"progress","questions_answered":5}<br/>
+            data: {"type":"ui_control","control":"dropdown"}<br/>
+            data: [DONE]
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════ -->
+<!-- SLIDE 8: YAML-Driven Configuration -->
+<!-- ══════════════════════════════════════════════════════════════════ -->
+<div class="slide">
+  <div class="accent-bar"></div>
+  <h3>Configuration</h3>
+  <h2>YAML-Driven &mdash; No Code Changes for New Products</h2>
+  <div class="two-col" style="margin-top:24px;">
+    <div>
+      <div class="card" style="font-family:'Courier New',monospace; font-size:0.82rem; line-height:1.7; color:#e0e0e0; background:rgba(0,0,0,0.3);">
+        <span style="color:#a855f7;">product:</span> <span style="color:#fbbf24;">"Product Feature Intake"</span><br/>
+        <span style="color:#a855f7;">platform:</span> <span style="color:#fbbf24;">jira</span><br/><br/>
+        <span style="color:#a855f7;">steps:</span><br/>
+        &nbsp;&nbsp;- <span style="color:#a855f7;">name:</span> <span style="color:#fbbf24;">"Business Case"</span><br/>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#a855f7;">question_ids:</span> [q1, q2]<br/>
+        &nbsp;&nbsp;- <span style="color:#a855f7;">name:</span> <span style="color:#fbbf24;">"Technical Details"</span><br/>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#a855f7;">question_ids:</span> [q3, q4]<br/><br/>
+        <span style="color:#a855f7;">questions:</span><br/>
+        &nbsp;&nbsp;- <span style="color:#a855f7;">id:</span> q1<br/>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#a855f7;">text:</span> <span style="color:#fbbf24;">"What business problem..."</span><br/>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#a855f7;">type:</span> text<br/>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#a855f7;">required:</span> <span style="color:#22c55e;">true</span><br/>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#a855f7;">criteria:</span><br/>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#a855f7;">min_length:</span> 50<br/>
+        &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#a855f7;">guideline:</span> <span style="color:#fbbf24;">"Describe impact..."</span><br/>
+      </div>
+    </div>
+    <div>
+      <h3 style="color:#22c55e;">Current Product: Feature Intake</h3>
+      <div style="display:flex; flex-direction:column; gap:12px; margin-top:12px;">
+        <div class="card">
+          <h4>8 Questions across 4 Steps</h4>
+          <p>Business Case &rarr; Technical Details &rarr; Classification &rarr; Additional Info</p>
+        </div>
+        <div class="card">
+          <h4>3 Question Types</h4>
+          <p><strong style="color:#3b82f6;">Text</strong> (free-form) &middot; <strong style="color:#22c55e;">Dropdown</strong> (single-select) &middot; <strong style="color:#a855f7;">Multi-Select</strong> (up to 3)</p>
+        </div>
+        <div class="card">
+          <h4>Validation Criteria per Question</h4>
+          <p>Min length, required keywords, format patterns, justification requirements</p>
+        </div>
+        <div class="card">
+          <h4>Field Aggregation Rules</h4>
+          <p>Maps answers to platform-specific fields (Jira summary, description, labels, priority)</p>
+        </div>
+      </div>
+      <div class="card highlight" style="margin-top:16px;">
+        <h4>To add a new product intake:</h4>
+        <p>Drop a new YAML file in <code style="color:var(--wf-gold);">/configs/</code> &mdash; zero code changes needed.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════ -->
+<!-- SLIDE 9: Tech Stack -->
+<!-- ══════════════════════════════════════════════════════════════════ -->
+<div class="slide">
+  <div class="accent-bar"></div>
+  <h3>Technology</h3>
+  <h2>Tech Stack</h2>
+  <div class="three-col" style="margin-top:32px;">
+    <!-- Frontend -->
+    <div>
+      <div class="card" style="height:100%;">
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:16px;">
+          <div style="width:10px; height:10px; border-radius:50%; background:#3b82f6;"></div>
+          <h4 style="color:#3b82f6; font-size:1rem;">Frontend</h4>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          <div>
+            <p style="color:#fff; font-weight:600; font-size:0.9rem;">React 19</p>
+            <p style="font-size:0.8rem;">Component-based UI with TypeScript strict mode</p>
+          </div>
+          <div>
+            <p style="color:#fff; font-weight:600; font-size:0.9rem;">Vite 7</p>
+            <p style="font-size:0.8rem;">Lightning-fast build &amp; dev server (port 5173)</p>
+          </div>
+          <div>
+            <p style="color:#fff; font-weight:600; font-size:0.9rem;">Tailwind CSS</p>
+            <p style="font-size:0.8rem;">Utility-first styling with Wells Fargo branding</p>
+          </div>
+          <div>
+            <p style="color:#fff; font-weight:600; font-size:0.9rem;">Zustand</p>
+            <p style="font-size:0.8rem;">Lightweight global state management</p>
+          </div>
+          <div>
+            <p style="color:#fff; font-weight:600; font-size:0.9rem;">React Markdown + GFM</p>
+            <p style="font-size:0.8rem;">Rich content rendering with table support</p>
+          </div>
+          <div>
+            <p style="color:#fff; font-weight:600; font-size:0.9rem;">Vitest + RTL</p>
+            <p style="font-size:0.8rem;">168 unit tests, React Testing Library</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Backend -->
+    <div>
+      <div class="card" style="height:100%;">
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:16px;">
+          <div style="width:10px; height:10px; border-radius:50%; background:#CC0000;"></div>
+          <h4 style="color:#CC0000; font-size:1rem;">Backend</h4>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          <div>
+            <p style="color:#fff; font-weight:600; font-size:0.9rem;">Python 3.12+</p>
+            <p style="font-size:0.8rem;">Type-hinted, async-first architecture</p>
+          </div>
+          <div>
+            <p style="color:#fff; font-weight:600; font-size:0.9rem;">FastAPI</p>
+            <p style="font-size:0.8rem;">REST + SSE streaming endpoints (port 8000)</p>
+          </div>
+          <div>
+            <p style="color:#fff; font-weight:600; font-size:0.9rem;">Pydantic v2</p>
+            <p style="font-size:0.8rem;">Request/response validation &amp; schemas</p>
+          </div>
+          <div>
+            <p style="color:#fff; font-weight:600; font-size:0.9rem;">PyYAML</p>
+            <p style="font-size:0.8rem;">Product configuration loading</p>
+          </div>
+          <div>
+            <p style="color:#fff; font-weight:600; font-size:0.9rem;">httpx</p>
+            <p style="font-size:0.8rem;">Async HTTP for platform API calls</p>
+          </div>
+          <div>
+            <p style="color:#fff; font-weight:600; font-size:0.9rem;">pytest</p>
+            <p style="font-size:0.8rem;">325 unit &amp; integration tests</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- AI / Platform -->
+    <div>
+      <div class="card" style="height:100%;">
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:16px;">
+          <div style="width:10px; height:10px; border-radius:50%; background:#fbbf24;"></div>
+          <h4 style="color:#fbbf24; font-size:1rem;">AI &amp; Platforms</h4>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          <div>
+            <p style="color:#fff; font-weight:600; font-size:0.9rem;">Google ADK 1.0</p>
+            <p style="font-size:0.8rem;">Agent Development Kit &mdash; orchestration, tools, sessions</p>
+          </div>
+          <div>
+            <p style="color:#fff; font-weight:600; font-size:0.9rem;">Gemini 2.0 Flash</p>
+            <p style="font-size:0.8rem;">Fast, capable LLM for conversational intake</p>
+          </div>
+          <div>
+            <p style="color:#fff; font-weight:600; font-size:0.9rem;">Jira Adapter</p>
+            <p style="font-size:0.8rem;">Creates issues via Atlassian REST API</p>
+          </div>
+          <div>
+            <p style="color:#fff; font-weight:600; font-size:0.9rem;">ServiceNow Adapter</p>
+            <p style="font-size:0.8rem;">Creates records via Table API (MVP2)</p>
+          </div>
+          <div>
+            <p style="color:#fff; font-weight:600; font-size:0.9rem;">Webhook Adapter</p>
+            <p style="font-size:0.8rem;">Generic HTTP POST for custom integrations</p>
+          </div>
+          <div>
+            <p style="color:#fff; font-weight:600; font-size:0.9rem;">Structured Audit Logging</p>
+            <p style="font-size:0.8rem;">Full trace of LLM calls, tool use, and decisions</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════ -->
+<!-- SLIDE 10: Key Metrics & What's Next -->
+<!-- ══════════════════════════════════════════════════════════════════ -->
+<div class="slide">
+  <div class="accent-bar"></div>
+  <h3>Status &amp; Roadmap</h3>
+  <h2>MVP1 Complete &mdash; What&rsquo;s Next</h2>
+  <div class="two-col" style="margin-top:32px;">
+    <div>
+      <h3 style="color:#22c55e;">MVP1 &mdash; Delivered</h3>
+      <div style="display:flex; flex-direction:column; gap:16px; margin-top:12px;">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h4>Test Coverage</h4>
+            <span style="color:#22c55e; font-weight:700; font-size:1.2rem;">493</span>
+          </div>
+          <p>325 backend + 168 frontend tests passing</p>
+        </div>
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h4>Question Types</h4>
+            <span style="color:#3b82f6; font-weight:700; font-size:1.2rem;">3</span>
+          </div>
+          <p>Free text, single-select dropdown, multi-select</p>
+        </div>
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h4>Platform Adapters</h4>
+            <span style="color:#a855f7; font-weight:700; font-size:1.2rem;">4</span>
+          </div>
+          <p>Jira, ServiceNow, Webhook, Test (adapter pattern)</p>
+        </div>
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h4>Validation + Retry</h4>
+            <span style="color:#fbbf24; font-weight:700; font-size:1.2rem;">3x</span>
+          </div>
+          <p>Up to 3 attempts with constructive coaching per question</p>
+        </div>
+      </div>
+    </div>
+    <div>
+      <h3 style="color:#fbbf24;">MVP2 &mdash; Planned</h3>
+      <div style="display:flex; flex-direction:column; gap:16px; margin-top:12px;">
+        <div class="card" style="border-color:rgba(251,191,36,0.3);">
+          <h4>Duplicate Detection</h4>
+          <p>Before submission, check for existing tickets using exact match, fuzzy match, and semantic search</p>
+        </div>
+        <div class="card" style="border-color:rgba(251,191,36,0.3);">
+          <h4>Persistent Sessions</h4>
+          <p>Database-backed sessions replacing in-memory storage for production reliability</p>
+        </div>
+        <div class="card" style="border-color:rgba(251,191,36,0.3);">
+          <h4>Multi-Product Catalog</h4>
+          <p>Support multiple intake types from the catalog &mdash; each driven by its own YAML config</p>
+        </div>
+        <div class="card" style="border-color:rgba(251,191,36,0.3);">
+          <h4>Edit During Review</h4>
+          <p>Allow users to modify specific answers from the review summary before final submission</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════ -->
+<!-- SLIDE 11: Thank You -->
+<!-- ══════════════════════════════════════════════════════════════════ -->
+<div class="slide">
+  <div class="center-content">
+    <div class="accent-bar center"></div>
+    <h1 style="font-size:3rem;">Thank You</h1>
+    <p class="subtitle" style="margin-top:16px; max-width:500px;">
+      CT Intake Platform &mdash; AI-Powered Conversational Intake
+    </p>
+    <div style="margin-top:48px; display:flex; gap:32px;">
+      <div class="card" style="text-align:center; min-width:160px;">
+        <p style="color:var(--wf-gold); font-size:2rem; font-weight:700;">493</p>
+        <p style="font-size:0.85rem;">Tests Passing</p>
+      </div>
+      <div class="card" style="text-align:center; min-width:160px;">
+        <p style="color:var(--wf-red); font-size:2rem; font-weight:700;">8</p>
+        <p style="font-size:0.85rem;">Agent Tools</p>
+      </div>
+      <div class="card" style="text-align:center; min-width:160px;">
+        <p style="color:#22c55e; font-size:2rem; font-weight:700;">7</p>
+        <p style="font-size:0.85rem;">SSE Event Types</p>
+      </div>
+      <div class="card" style="text-align:center; min-width:160px;">
+        <p style="color:#3b82f6; font-size:2rem; font-weight:700;">0</p>
+        <p style="font-size:0.85rem;">Code Changes for New Products</p>
+      </div>
+    </div>
+    <p style="margin-top:48px; color:var(--muted); font-size:0.9rem;">Questions &amp; Discussion</p>
+  </div>
+</div>
+
+</div><!-- end .deck -->
+
+<!-- Navigation -->
+<div class="nav">
+  <span class="counter" id="counter">1 / 11</span>
+  <button onclick="prev()" aria-label="Previous slide">&#8592;</button>
+  <button onclick="next()" aria-label="Next slide">&#8594;</button>
+</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const counter = document.getElementById('counter');
+  const progressBar = document.getElementById('progressBar');
+  let current = 0;
+
+  function show(index) {
+    slides[current].classList.remove('active');
+    current = Math.max(0, Math.min(index, slides.length - 1));
+    slides[current].classList.add('active');
+    counter.textContent = `${current + 1} / ${slides.length}`;
+    progressBar.style.width = `${((current + 1) / slides.length) * 100}%`;
+  }
+
+  function next() { show(current + 1); }
+  function prev() { show(current - 1); }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); next(); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); prev(); }
+    if (e.key === 'Home') { e.preventDefault(); show(0); }
+    if (e.key === 'End') { e.preventDefault(); show(slides.length - 1); }
+  });
+
+  // Touch support for mobile
+  let touchStartX = 0;
+  document.addEventListener('touchstart', (e) => { touchStartX = e.touches[0].clientX; });
+  document.addEventListener('touchend', (e) => {
+    const diff = touchStartX - e.changedTouches[0].clientX;
+    if (Math.abs(diff) > 50) { diff > 0 ? next() : prev(); }
+  });
+
+  show(0);
+</script>
+
+</body>
+</html>
