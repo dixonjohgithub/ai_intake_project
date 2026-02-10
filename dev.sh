@@ -33,7 +33,7 @@ BACKEND_DIR="$PROJECT_ROOT/backend"
 FRONTEND_DIR="$PROJECT_ROOT/frontend"
 BACKEND_PORT=8000
 FRONTEND_PORT=5173
-BACKEND_VENV="$BACKEND_DIR/venv"
+BACKEND_VENV="$BACKEND_DIR/.venv"
 BACKEND_LOG="$BACKEND_DIR/logs/uvicorn.log"
 FRONTEND_LOG="$FRONTEND_DIR/vite.log"
 
@@ -160,7 +160,7 @@ start_backend() {
     # Verify venv exists
     if [ ! -d "$BACKEND_VENV" ]; then
         error "Python venv not found at $BACKEND_VENV"
-        error "Run: cd $BACKEND_DIR && python3 -m venv venv && source venv/bin/activate && pip install -r requirements.txt"
+        error "Run: cd $BACKEND_DIR && python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt"
         return 1
     fi
 

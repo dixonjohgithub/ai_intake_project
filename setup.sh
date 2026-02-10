@@ -27,7 +27,7 @@ set -euo pipefail
 PROJECT_ROOT="$(cd "$(dirname "$0")" && pwd)"
 BACKEND_DIR="$PROJECT_ROOT/backend"
 FRONTEND_DIR="$PROJECT_ROOT/frontend"
-BACKEND_VENV="$BACKEND_DIR/venv"
+BACKEND_VENV="$BACKEND_DIR/.venv"
 MIN_PYTHON_MAJOR=3
 MIN_PYTHON_MINOR=12
 MIN_NODE_MAJOR=18
@@ -71,7 +71,7 @@ print_summary() {
     echo "    ./dev.sh start:fe    # Frontend → http://localhost:5173"
     echo ""
     echo -e "  ${BOLD}Run tests:${NC}"
-    echo "    cd backend  && ./venv/bin/python -m pytest tests/ -q"
+    echo "    cd backend  && ./.venv/bin/python -m pytest tests/ -q"
     echo "    cd frontend && npx vitest run"
     echo ""
     if [ ! -f "$BACKEND_DIR/.env" ] || grep -q "your-gemini-api-key-here" "$BACKEND_DIR/.env" 2>/dev/null; then
@@ -138,11 +138,11 @@ setup_backend() {
 
     # --- Create virtual environment ---
     if [ -d "$BACKEND_VENV" ]; then
-        success "Python venv already exists at backend/venv"
+        success "Python venv already exists at backend/.venv"
     else
         info "Creating Python virtual environment..."
         python3 -m venv "$BACKEND_VENV"
-        success "Created venv at backend/venv"
+        success "Created venv at backend/.venv"
     fi
 
     # --- Upgrade pip ---
