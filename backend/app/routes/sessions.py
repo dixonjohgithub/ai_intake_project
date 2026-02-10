@@ -89,9 +89,6 @@ async def create_session(
         "status": "in_progress",
         "ticket_id": None,
         "ticket_url": None,
-        # User identity — collected by the greeter agent before intake questions
-        "user_name": None,
-        "user_email": None,
     }
 
     await session_service.create_session(

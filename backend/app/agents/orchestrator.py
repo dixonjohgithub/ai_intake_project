@@ -1,7 +1,7 @@
 """Single conversational intake agent — root orchestrator.
 
 This module builds a single LlmAgent that handles the entire intake
-conversation: greeting, question asking, validation, assistance, skipping,
+conversation: question asking, validation, assistance, skipping,
 and submission. Each call to ``runner.run_async()`` processes ONE user
 message and generates ONE response.
 
@@ -14,17 +14,16 @@ Why a single agent?
     with a dynamic instruction avoids this by naturally pausing after each
     response to wait for the next user message.
 
-The dynamic instruction adapts to four phases based on session state:
-    1. **Greeting** — collect name and email
-    2. **Questioning** — present questions, validate answers, help users
-    3. **Review & Submit** — summarize answers, submit to platform
-    4. **Complete** — intake already submitted
+The dynamic instruction adapts to three phases based on session state:
+    1. **Questioning** — present questions, validate answers, help users
+    2. **Review & Submit** — summarize answers, submit to platform
+    3. **Complete** — intake already submitted
 
 Agent hierarchy (flat):
     Intake Agent (LlmAgent)
-        Tools: store_user_identity, store_answer, advance_question,
-               increment_attempts, set_guidance, skip_question,
-               aggregate_fields, submit_intake
+        Tools: store_answer, advance_question, increment_attempts,
+               set_guidance, skip_question, aggregate_fields,
+               submit_intake
 """
 
 from google.adk.agents import LlmAgent
@@ -51,34 +50,6 @@ MAX_ATTEMPTS = 3
 # ---------------------------------------------------------------------------
 # Tool wrappers — thin functions that bridge ADK ToolContext to state tools
 # ---------------------------------------------------------------------------
-
-
-def _store_user_identity(
-    user_name: str,
-    user_email: str,
-    tool_context: ToolContext,
-) -> dict:
-    """Stores the user's name and email in session state.
-
-    Called by the agent after collecting the user's identity at the
-    start of the conversation.
-
-    Args:
-        user_name: The user's name as they provided it.
-        user_email: The user's email address.
-        tool_context: Injected by ADK — provides access to session state.
-
-    Returns:
-        A confirmation dict with the stored name and email.
-    """
-    tool_context.state["user_name"] = user_name
-    tool_context.state["user_email"] = user_email
-
-    return {
-        "status": "identity_stored",
-        "user_name": user_name,
-        "user_email": user_email,
-    }
 
 
 def _store_answer_tool(
@@ -234,11 +205,10 @@ async def _submit_intake_tool(tool_context: ToolContext) -> dict:
 def _build_intake_instruction(ctx: ReadonlyContext) -> str:
     """Builds the agent instruction based on current session state.
 
-    The instruction adapts to four conversation phases:
-    1. Greeting — collect name and email, then present first question
-    2. Questioning — present questions, validate answers, offer help
-    3. Review & Submit — summarize answers and submit on confirmation
-    4. Complete — intake already submitted
+    The instruction adapts to three conversation phases:
+    1. Questioning — present questions, validate answers, offer help
+    2. Review & Submit — summarize answers and submit on confirmation
+    3. Complete — intake already submitted
 
     Args:
         ctx: ADK ReadonlyContext with read-only access to session state.
@@ -251,8 +221,6 @@ def _build_intake_instruction(ctx: ReadonlyContext) -> str:
     questions = config.get("questions", [])
     current_index = state.get("current_question_index", 0)
     total_questions = state.get("total_questions", len(questions))
-    user_name = state.get("user_name")
-    user_email = state.get("user_email")
     answers = state.get("answers", {})
     attempts = state.get("current_question_attempts", 0)
     guidance = state.get("current_guidance")
@@ -267,8 +235,12 @@ def _build_intake_instruction(ctx: ReadonlyContext) -> str:
         "RULES:",
         "- Handle ONE user message per turn",
         "- Present ONE question at a time",
-        "- ALWAYS call the required tools to update state — never skip "
-        "tool calls",
+        "- CRITICAL: You MUST call store_answer_tool + advance_question_tool "
+        "for EVERY user answer. NEVER respond to an answer without calling "
+        "these tools first. If you skip tool calls, the conversation will "
+        "get stuck on the same question forever.",
+        "- NEVER re-present the same question after the user has answered it. "
+        "Always advance to the NEXT question.",
         "- After calling tools that advance state (store_answer + advance, "
         "skip), present the next question in the same response",
         "- NEVER expose raw metadata in your responses — do not say "
@@ -280,57 +252,15 @@ def _build_intake_instruction(ctx: ReadonlyContext) -> str:
         "",
     ]
 
-    # --- Phase 4: Already submitted ---
+    # --- Phase 3: Already submitted ---
     if status == "submitted":
-        if user_name:
-            parts.append(f'The user is "{user_name}".')
         parts.append(
             "The intake has been submitted successfully. Let the user know "
             "and offer to help with anything else."
         )
         return "\n".join(parts)
 
-    # --- Phase 1: Greeting (no identity yet) ---
-    if not user_name:
-        parts.extend([
-            "CURRENT PHASE: Greeting",
-            "",
-            "The user has not provided their name and email yet.",
-            "1. Introduce yourself warmly and explain you'll help with "
-            "their intake",
-            "2. Ask for their name and email address",
-            "3. Once you have BOTH, call store_user_identity("
-            "user_name=..., user_email=...)",
-            "4. After storing, greet them by name",
-        ])
-
-        # Include first question so the agent can present it after storing
-        if questions:
-            first_q = questions[0]
-            parts.extend([
-                "",
-                "5. Then present the first intake question:",
-                f'   "{first_q.get("text", "")}"',
-            ])
-            _append_question_type_info(parts, first_q, indent="   ")
-            if not first_q.get("required", True):
-                parts.append(
-                    '   (This question is optional — user can say "skip")'
-                )
-
-        parts.extend([
-            "",
-            "If they provide both name and email in one message, store "
-            "immediately.",
-            "If they only provide one, ask for the other.",
-        ])
-        return "\n".join(parts)
-
-    # --- At this point, user_name is set ---
-    parts.append(f'User: "{user_name}" ({user_email})')
-    parts.append("")
-
-    # --- Phase 3: Review & Submit (all questions answered) ---
+    # --- Phase 2: Review & Submit (all questions answered) ---
     if current_index >= total_questions:
         parts.extend([
             "CURRENT PHASE: Review & Submit",
@@ -391,7 +321,7 @@ def _build_intake_instruction(ctx: ReadonlyContext) -> str:
         ])
         return "\n".join(parts)
 
-    # --- Phase 2: Questioning (ask, validate, help, skip) ---
+    # --- Phase 1: Questioning (ask, validate, help, skip) ---
     question = questions[current_index]
     q_id = question.get("id", "")
     q_text = question.get("text", "")
@@ -426,6 +356,12 @@ def _build_intake_instruction(ctx: ReadonlyContext) -> str:
                 "",
                 "Do NOT say 'Type: dropdown' or 'Options:' — just ask the "
                 "question naturally with the numbered choices.",
+                "",
+                "IMPORTANT: When the user selects one of these choices, it is "
+                "ALWAYS a valid answer. Immediately call store_answer_tool("
+                f'question_id="{q_id}", response=<their choice>, '
+                "validated=True) and then advance_question_tool(). Do NOT "
+                "re-ask the question.",
             ])
         else:
             parts.extend([
@@ -441,6 +377,12 @@ def _build_intake_instruction(ctx: ReadonlyContext) -> str:
                 "",
                 "Do NOT say 'Type: multi-select' or 'Options:' — just ask the "
                 "question naturally with the numbered choices.",
+                "",
+                "IMPORTANT: When the user selects from these choices, it is "
+                "ALWAYS a valid answer. Immediately call store_answer_tool("
+                f'question_id="{q_id}", response=<their selection(s)>, '
+                "validated=True) and then advance_question_tool(). Do NOT "
+                "re-ask the question.",
             ])
     elif q_type == "text":
         parts.append(
@@ -773,12 +715,11 @@ def build_orchestrator() -> LlmAgent:
     sub-agents in a single run_async() call without pausing for user input.
 
     The agent handles the complete intake flow:
-    1. Greet the user and collect name/email
-    2. Present questions one at a time
-    3. Validate answers against criteria from the YAML config
-    4. Help users who are stuck with suggestions
-    5. Allow skipping optional questions
-    6. Review all answers and submit to the platform
+    1. Present questions one at a time
+    2. Validate answers against criteria from the YAML config
+    3. Help users who are stuck with suggestions
+    4. Allow skipping optional questions
+    5. Review all answers and submit to the platform
 
     Logging callbacks are always attached — they're no-ops when no
     AuditLogger is set for the current request.
@@ -796,7 +737,6 @@ def build_orchestrator() -> LlmAgent:
         ),
         instruction=_build_intake_instruction,
         tools=[
-            FunctionTool(func=_store_user_identity),
             FunctionTool(func=_store_answer_tool),
             FunctionTool(func=_advance_question_tool),
             FunctionTool(func=_increment_attempts_tool),

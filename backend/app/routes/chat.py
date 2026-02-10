@@ -637,6 +637,20 @@ async def _agent_event_stream(
                             event.error_message
                             or f"Agent error: {event.error_code}"
                         )
+                        logger.warning(
+                            "",
+                            extra={
+                                "event_data": {
+                                    "event": "chat.agent_error",
+                                    "session_id": session_id,
+                                    "trace_id": trace_id,
+                                    "error_code": str(
+                                        event.error_code
+                                    ) if event.error_code else None,
+                                    "error_message": event.error_message,
+                                }
+                            },
+                        )
                         if _is_rate_limit_error(error_msg):
                             raise _RateLimitError(error_msg)
                         yield _format_sse({

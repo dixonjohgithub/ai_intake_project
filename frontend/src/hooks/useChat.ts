@@ -82,6 +82,10 @@ export function useChat(sessionId: string, userId: string) {
     switch (event.type) {
       // Task 5.3: Accumulate message chunks into the assistant message
       case 'message': {
+        // Clear any intermediate error — the agent recovered and produced
+        // a valid response, so prior transient errors should not persist.
+        setError(null);
+
         if (!assistantMessageStarted.current) {
           startAssistantMessage(event.content);
           assistantMessageStarted.current = true;

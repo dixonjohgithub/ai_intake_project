@@ -146,8 +146,6 @@ def _base_state(**overrides) -> dict:
         "current_question_validated": False,
         "current_guidance": None,
         "total_questions": 2,
-        "user_name": "Sarah",
-        "user_email": "sarah@example.com",
         "answers": {},
         "config": {
             "questions": [

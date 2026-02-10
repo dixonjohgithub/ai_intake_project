@@ -1,8 +1,8 @@
 """Tests for the single conversational intake agent (orchestrator).
 
 Tests the orchestrator module: agent construction, dynamic instruction
-generation for each phase, tool wiring, and the store_user_identity tool.
-Verifies structural correctness without calling the LLM.
+generation for each phase, and tool wiring. Verifies structural
+correctness without calling the LLM.
 """
 
 from unittest.mock import MagicMock
@@ -11,7 +11,6 @@ from google.adk.agents import LlmAgent
 
 from app.agents.orchestrator import (
     _build_intake_instruction,
-    _store_user_identity,
     build_orchestrator,
 )
 
@@ -28,21 +27,6 @@ def _mock_context(state: dict) -> MagicMock:
     return ctx
 
 
-def _mock_tool_context(state: dict) -> MagicMock:
-    """Creates a mock ToolContext with writable state and actions.
-
-    Args:
-        state: The session state dict.
-
-    Returns:
-        A MagicMock that behaves like a ToolContext for tool functions.
-    """
-    ctx = MagicMock()
-    ctx.state = state
-    ctx.actions.escalate = False
-    return ctx
-
-
 def _base_state(**overrides) -> dict:
     """Returns a minimal valid session state dict with optional overrides."""
     state = {
@@ -53,8 +37,6 @@ def _base_state(**overrides) -> dict:
         "total_questions": 3,
         "answers": {},
         "status": "in_progress",
-        "user_name": None,
-        "user_email": None,
         "product": "Product Feature Intake",
         "config": {
             "questions": [
@@ -116,12 +98,11 @@ class TestBuildOrchestrator:
         assert agent.name == "intake_agent"
 
     def test_has_all_tools(self) -> None:
-        """Agent has all 8 required tools."""
+        """Agent has all 7 required tools."""
         agent = build_orchestrator()
 
-        assert len(agent.tools) == 8
+        assert len(agent.tools) == 7
         tool_names = [t.name for t in agent.tools]
-        assert "_store_user_identity" in tool_names
         assert "_store_answer_tool" in tool_names
         assert "_advance_question_tool" in tool_names
         assert "_increment_attempts_tool" in tool_names
@@ -153,46 +134,7 @@ class TestBuildOrchestrator:
 
 
 # ---------------------------------------------------------------------------
-# Phase 1: Greeting instruction tests
-# ---------------------------------------------------------------------------
-
-
-class TestGreetingPhase:
-    """Tests for the instruction when in the Greeting phase."""
-
-    def test_asks_for_name_and_email(self) -> None:
-        """When no name is stored, instruction asks for name and email."""
-        state = _base_state(user_name=None)
-        ctx = _mock_context(state)
-
-        instruction = _build_intake_instruction(ctx)
-
-        assert "Greeting" in instruction
-        assert "name" in instruction.lower()
-        assert "email" in instruction.lower()
-        assert "store_user_identity" in instruction
-
-    def test_includes_first_question(self) -> None:
-        """Greeting instruction includes the first question for transition."""
-        state = _base_state(user_name=None)
-        ctx = _mock_context(state)
-
-        instruction = _build_intake_instruction(ctx)
-
-        assert "Business problem?" in instruction
-
-    def test_includes_product_name(self) -> None:
-        """Instruction includes the product name."""
-        state = _base_state(user_name=None)
-        ctx = _mock_context(state)
-
-        instruction = _build_intake_instruction(ctx)
-
-        assert "Product Feature Intake" in instruction
-
-
-# ---------------------------------------------------------------------------
-# Phase 2: Questioning instruction tests
+# Phase 1: Questioning instruction tests
 # ---------------------------------------------------------------------------
 
 
@@ -201,7 +143,7 @@ class TestQuestioningPhase:
 
     def test_includes_question_text(self) -> None:
         """Instruction includes the current question text."""
-        state = _base_state(user_name="Sarah", user_email="s@test.com")
+        state = _base_state()
         ctx = _mock_context(state)
 
         instruction = _build_intake_instruction(ctx)
@@ -211,7 +153,7 @@ class TestQuestioningPhase:
 
     def test_includes_question_id(self) -> None:
         """Instruction includes the question ID for tool calls."""
-        state = _base_state(user_name="Sarah", user_email="s@test.com")
+        state = _base_state()
         ctx = _mock_context(state)
 
         instruction = _build_intake_instruction(ctx)
@@ -220,7 +162,7 @@ class TestQuestioningPhase:
 
     def test_includes_validation_criteria(self) -> None:
         """Instruction includes the question's validation criteria."""
-        state = _base_state(user_name="Sarah", user_email="s@test.com")
+        state = _base_state()
         ctx = _mock_context(state)
 
         instruction = _build_intake_instruction(ctx)
@@ -230,7 +172,7 @@ class TestQuestioningPhase:
 
     def test_includes_store_and_advance_tools(self) -> None:
         """Instruction references the store and advance tool flow."""
-        state = _base_state(user_name="Sarah", user_email="s@test.com")
+        state = _base_state()
         ctx = _mock_context(state)
 
         instruction = _build_intake_instruction(ctx)
@@ -240,7 +182,7 @@ class TestQuestioningPhase:
 
     def test_includes_retry_tools(self) -> None:
         """Instruction references the increment and guidance tools."""
-        state = _base_state(user_name="Sarah", user_email="s@test.com")
+        state = _base_state()
         ctx = _mock_context(state)
 
         instruction = _build_intake_instruction(ctx)
@@ -250,11 +192,7 @@ class TestQuestioningPhase:
 
     def test_dropdown_question_shows_options(self) -> None:
         """Dropdown questions include their options."""
-        state = _base_state(
-            user_name="Sarah",
-            user_email="s@test.com",
-            current_question_index=1,
-        )
+        state = _base_state(current_question_index=1)
         ctx = _mock_context(state)
 
         instruction = _build_intake_instruction(ctx)
@@ -265,11 +203,7 @@ class TestQuestioningPhase:
 
     def test_optional_question_mentions_skip(self) -> None:
         """Optional questions mention the skip option."""
-        state = _base_state(
-            user_name="Sarah",
-            user_email="s@test.com",
-            current_question_index=2,
-        )
+        state = _base_state(current_question_index=2)
         ctx = _mock_context(state)
 
         instruction = _build_intake_instruction(ctx)
@@ -279,11 +213,7 @@ class TestQuestioningPhase:
 
     def test_required_question_noted(self) -> None:
         """Required questions are marked as required."""
-        state = _base_state(
-            user_name="Sarah",
-            user_email="s@test.com",
-            current_question_index=0,
-        )
+        state = _base_state(current_question_index=0)
         ctx = _mock_context(state)
 
         instruction = _build_intake_instruction(ctx)
@@ -293,8 +223,6 @@ class TestQuestioningPhase:
     def test_retry_includes_guidance(self) -> None:
         """On retry attempts, the instruction includes guidance feedback."""
         state = _base_state(
-            user_name="Sarah",
-            user_email="s@test.com",
             current_question_attempts=1,
             current_guidance="Please include the affected user group.",
         )
@@ -308,8 +236,6 @@ class TestQuestioningPhase:
     def test_final_attempt_accepts_answer(self) -> None:
         """On the final attempt, instruction says to accept the answer."""
         state = _base_state(
-            user_name="Sarah",
-            user_email="s@test.com",
             current_question_attempts=2,
             current_guidance="Need more detail.",
         )
@@ -322,11 +248,7 @@ class TestQuestioningPhase:
 
     def test_includes_next_question(self) -> None:
         """Instruction includes the next question for transitions."""
-        state = _base_state(
-            user_name="Sarah",
-            user_email="s@test.com",
-            current_question_index=0,
-        )
+        state = _base_state(current_question_index=0)
         ctx = _mock_context(state)
 
         instruction = _build_intake_instruction(ctx)
@@ -336,11 +258,7 @@ class TestQuestioningPhase:
 
     def test_last_question_notes_review(self) -> None:
         """When on the last question, instruction notes review phase."""
-        state = _base_state(
-            user_name="Sarah",
-            user_email="s@test.com",
-            current_question_index=2,
-        )
+        state = _base_state(current_question_index=2)
         ctx = _mock_context(state)
 
         instruction = _build_intake_instruction(ctx)
@@ -350,8 +268,6 @@ class TestQuestioningPhase:
     def test_includes_prior_answers(self) -> None:
         """Instruction includes previously answered questions for context."""
         state = _base_state(
-            user_name="Sarah",
-            user_email="s@test.com",
             current_question_index=1,
             answers={
                 "q1": {
@@ -371,7 +287,7 @@ class TestQuestioningPhase:
 
     def test_includes_help_request_handling(self) -> None:
         """Instruction includes help request classification."""
-        state = _base_state(user_name="Sarah", user_email="s@test.com")
+        state = _base_state()
         ctx = _mock_context(state)
 
         instruction = _build_intake_instruction(ctx)
@@ -380,7 +296,7 @@ class TestQuestioningPhase:
 
     def test_includes_skip_request_handling(self) -> None:
         """Instruction includes skip request classification."""
-        state = _base_state(user_name="Sarah", user_email="s@test.com")
+        state = _base_state()
         ctx = _mock_context(state)
 
         instruction = _build_intake_instruction(ctx)
@@ -388,18 +304,18 @@ class TestQuestioningPhase:
         assert "SKIP REQUEST" in instruction
         assert "skip_question_tool" in instruction
 
-    def test_includes_user_name(self) -> None:
-        """Instruction includes the user's name."""
-        state = _base_state(user_name="Sarah", user_email="s@test.com")
+    def test_includes_product_name(self) -> None:
+        """Instruction includes the product name."""
+        state = _base_state()
         ctx = _mock_context(state)
 
         instruction = _build_intake_instruction(ctx)
 
-        assert "Sarah" in instruction
+        assert "Product Feature Intake" in instruction
 
 
 # ---------------------------------------------------------------------------
-# Phase 3: Review & Submit instruction tests
+# Phase 2: Review & Submit instruction tests
 # ---------------------------------------------------------------------------
 
 
@@ -409,8 +325,6 @@ class TestReviewPhase:
     def test_shows_review_phase(self) -> None:
         """When all questions answered, instruction enters review phase."""
         state = _base_state(
-            user_name="Sarah",
-            user_email="s@test.com",
             current_question_index=3,
             total_questions=3,
             answers={
@@ -428,8 +342,6 @@ class TestReviewPhase:
     def test_includes_all_answers(self) -> None:
         """Review instruction includes all question answers."""
         state = _base_state(
-            user_name="Sarah",
-            user_email="s@test.com",
             current_question_index=3,
             total_questions=3,
             answers={
@@ -449,8 +361,6 @@ class TestReviewPhase:
     def test_includes_question_text(self) -> None:
         """Review instruction includes question text for context."""
         state = _base_state(
-            user_name="Sarah",
-            user_email="s@test.com",
             current_question_index=3,
             total_questions=3,
             answers={
@@ -470,8 +380,6 @@ class TestReviewPhase:
     def test_references_submission_tools(self) -> None:
         """Review instruction references aggregate and submit tools."""
         state = _base_state(
-            user_name="Sarah",
-            user_email="s@test.com",
             current_question_index=3,
             total_questions=3,
             answers={
@@ -490,8 +398,6 @@ class TestReviewPhase:
     def test_skipped_with_default_shown(self) -> None:
         """Skipped questions with default values show the default."""
         state = _base_state(
-            user_name="Sarah",
-            user_email="s@test.com",
             current_question_index=3,
             total_questions=3,
             answers={
@@ -514,8 +420,6 @@ class TestReviewPhase:
     def test_skipped_with_none_shows_skipped(self) -> None:
         """Skipped questions with None response show 'Skipped'."""
         state = _base_state(
-            user_name="Sarah",
-            user_email="s@test.com",
             current_question_index=3,
             total_questions=3,
             answers={
@@ -532,7 +436,7 @@ class TestReviewPhase:
 
 
 # ---------------------------------------------------------------------------
-# Phase 4: Submitted instruction tests
+# Phase 3: Submitted instruction tests
 # ---------------------------------------------------------------------------
 
 
@@ -541,107 +445,9 @@ class TestSubmittedPhase:
 
     def test_notes_submission(self) -> None:
         """When status is submitted, instruction notes it."""
-        state = _base_state(
-            user_name="Sarah",
-            user_email="s@test.com",
-            status="submitted",
-        )
+        state = _base_state(status="submitted")
         ctx = _mock_context(state)
 
         instruction = _build_intake_instruction(ctx)
 
         assert "submitted" in instruction.lower()
-
-    def test_includes_user_name(self) -> None:
-        """Submitted instruction includes the user's name."""
-        state = _base_state(
-            user_name="Sarah",
-            user_email="s@test.com",
-            status="submitted",
-        )
-        ctx = _mock_context(state)
-
-        instruction = _build_intake_instruction(ctx)
-
-        assert "Sarah" in instruction
-
-
-# ---------------------------------------------------------------------------
-# Tool wrapper tests
-# ---------------------------------------------------------------------------
-
-
-class TestStoreUserIdentity:
-    """Tests for the store_user_identity tool function."""
-
-    def test_stores_name_and_email(self) -> None:
-        """store_user_identity saves both values to state."""
-        state = _base_state()
-        ctx = _mock_tool_context(state)
-
-        result = _store_user_identity("Sarah", "sarah@example.com", ctx)
-
-        assert state["user_name"] == "Sarah"
-        assert state["user_email"] == "sarah@example.com"
-        assert result["status"] == "identity_stored"
-        assert result["user_name"] == "Sarah"
-        assert result["user_email"] == "sarah@example.com"
-
-
-# ---------------------------------------------------------------------------
-# Personalization tests
-# ---------------------------------------------------------------------------
-
-
-class TestPersonalization:
-    """Tests that user name appears in instructions across phases."""
-
-    def test_questioning_phase_uses_name(self) -> None:
-        """Questioning phase instruction includes user name."""
-        state = _base_state(user_name="Sarah", user_email="s@test.com")
-        ctx = _mock_context(state)
-
-        instruction = _build_intake_instruction(ctx)
-
-        assert "Sarah" in instruction
-
-    def test_review_phase_uses_name(self) -> None:
-        """Review phase instruction includes user name."""
-        state = _base_state(
-            user_name="Sarah",
-            user_email="s@test.com",
-            current_question_index=3,
-            total_questions=3,
-            answers={
-                "q1": {"response": "A", "validated": True, "skipped": False},
-                "q2": {"response": "B", "validated": True, "skipped": False},
-                "q3": {"response": "C", "validated": True, "skipped": False},
-            },
-        )
-        ctx = _mock_context(state)
-
-        instruction = _build_intake_instruction(ctx)
-
-        assert "Sarah" in instruction
-
-    def test_submitted_phase_uses_name(self) -> None:
-        """Submitted phase instruction includes user name."""
-        state = _base_state(
-            user_name="Sarah",
-            user_email="s@test.com",
-            status="submitted",
-        )
-        ctx = _mock_context(state)
-
-        instruction = _build_intake_instruction(ctx)
-
-        assert "Sarah" in instruction
-
-    def test_no_name_works(self) -> None:
-        """Instruction works without user name (greeting phase)."""
-        state = _base_state(user_name=None)
-        ctx = _mock_context(state)
-
-        instruction = _build_intake_instruction(ctx)
-
-        assert "Greeting" in instruction
