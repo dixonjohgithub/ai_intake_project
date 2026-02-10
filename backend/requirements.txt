@@ -1,20 +1,22 @@
 # Web framework
-fastapi>=0.115.0
-uvicorn[standard]>=0.32.0
+fastapi==0.128.5
+uvicorn[standard]==0.40.0
+starlette==0.52.1
 
 # Configuration & validation
-pyyaml>=6.0.2
-pydantic>=2.10.0
-python-dotenv>=1.0.1
+pyyaml==6.0.3
+pydantic==2.12.5
+pydantic-settings==2.12.0
+python-dotenv==1.2.1
 
 # Google ADK & Gemini LLM
-google-adk>=1.0.0
-google-genai>=1.0.0
+google-adk==1.24.1
+google-genai==1.62.0
 
 # Platform adapters
-atlassian-python-api>=3.41.0
-httpx>=0.28.0
+atlassian-python-api==4.0.7
+httpx==0.28.1
 
 # Testing
-pytest>=8.3.0
-pytest-asyncio>=0.25.0
+pytest==9.0.2
+pytest-asyncio==1.3.0
